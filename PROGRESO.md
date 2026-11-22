@@ -144,8 +144,16 @@ vive en `README.md`; aquí va el "por dónde vamos".
   - Pendientes pequeños: sacar traducción y return FUERA del try en `solicitar_cancelar_reserva`; renombrar
     `respuesta_esperada` (respuesta real) en tests 404/422; en el test del 200 se puede añadir un 2º DELETE → 404 (prueba
     que se borró de verdad); en `test_reserva_libre_se_acepta`, `isinstance(id, str)` → `UUID(id_reserva)`.
-  - SIGUIENTE: commit + push + PR de `feature/orquestador-cancelar`. Luego elegir capacidad: modificar reserva (≈ cancelar +
-    crear, por id con PUT /reserva/{id}), «consultar mis reservas», registrar usuario o aviso 24h.
+  - PR #18 mergeado; ramas locales viejas borradas; solo `main`, al día. (Se corrigió un `git push -u origin main` → se sube la rama de trabajo, nunca main.)
+  - ⭐ SIGUIENTE (petición suya, 2026-11-18): BASE DE DATOS «para ver cómo es». Es el capstone del README: cambiar JSON →
+    BBDD tocando SOLO la persistencia; los 21 tests deben seguir en verde (son la red de seguridad del cambio).
+    Empezar por lo MACRO, razonado por él: ¿qué BBDD? (SQLite: viene con Python, un archivo, ya la usó en el inmobiliario
+    — tablas, claves foráneas, JOIN — vs PostgreSQL: servidor real, como en empresas, se levanta con Docker → enlaza con su
+    curso de Docker); ¿qué tablas? (pistas, reservas, usuarios-de-reserva: una reserva tiene VARIOS usuarios → relación);
+    ¿qué capas cambian y cuáles no? (solo repositorio; las firmas de cargar/guardar se mantienen = el contrato).
+    Ojo con el `id` UUID (columna de texto) y las fechas (texto ISO o tipo fecha).
+  - Capacidades pendientes para después: modificar reserva (PUT /reserva/{id}), «consultar mis reservas», registrar usuario,
+    aviso 24 h.
   - Ideas apuntadas: «consultar mis reservas» (siguiente capacidad tras cancelar; filtrar «las mías» de verdad requiere
     registro de usuarios).
 

@@ -89,6 +89,34 @@ Decisiones de diseño:
   - *Interfaz:* `ReservaOut` devuelve el `id` (si no, el socio no sabría qué cancelar) + endpoint `DELETE`
     (error del dominio → 404).
 
+**En curso: BASE DE DATOS PostgreSQL** (decidido por él, 2026-11-22). Objetivo: cambiar JSON → PostgreSQL tocando
+SOLO la persistencia (mismas firmas en `repositorio.py`) y que los tests sigan en verde. PostgreSQL se levanta con Docker.
+
+Diseño de tablas (sigue a los modelos del dominio; una celda = un dato):
+```
+pistas
+  numero        INTEGER    PRIMARY KEY
+
+usuarios
+  id            INTEGER    PRIMARY KEY      (como Usuario.id; pasará a UUID con el registro de usuarios)
+  nombre        TEXT
+  apellidos     TEXT
+  rol           TEXT
+
+reservas
+  id            UUID       PRIMARY KEY      (lo genera el dominio)
+  pista         INTEGER    REFERENCES pistas(numero)
+  fecha_inicio  TIMESTAMP
+  fecha_fin     TIMESTAMP
+
+reserva_usuarios                            (tabla intermedia: relación MUCHOS A MUCHOS)
+  reserva_id    UUID       REFERENCES reservas(id)
+  usuario_id    INTEGER    REFERENCES usuarios(id)
+  PRIMARY KEY (reserva_id, usuario_id)      (la misma persona no puede estar dos veces en la misma reserva)
+```
+*Por qué una tabla intermedia:* una reserva tiene varios usuarios y un usuario está en varias reservas; una lista dentro
+de una celda impediría buscar «las reservas de Miguel», que la BBDD vigile que el usuario existe, y quitar a uno fácilmente.
+
 **Ideas para después:**
 - «Mis reservas»: el socio, identificado, ve su listado (pista + fecha/hora) y elige cuál cancelar → depende de
   **registrar usuarios**.
