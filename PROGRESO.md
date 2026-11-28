@@ -8,7 +8,7 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - **Proyecto:** motor de reservas de pista de pádel. Backend por capas (interfaz / dominio / persistencia).
 - **Regla de negocio central:** una franja de una pista no se puede reservar dos veces (no solapar).
 - **Fase:** DOMINIO completo (modelos, regla `se_solapa_con` + `choca_con_existentes`, `crear_reserva`) y PERSISTENCIA completa (`guardar` + `cargar` a JSON en `persistencia/repositorio.py`), verificada con round-trip (guardar → cargar → `==` da True). Fase 0 hecha.
-- **Última sesión:** 2026-11-18.
+- **Última sesión:** 2026-11-22.
 - **Repo:** github.com/Miguelhsa/Reserva-de-pistas (rama `main`). `crear_reserva` fusionada por PR.
 - **Flujo de trabajo:** en equipo — rama de feature + Pull Request para cada cosa nueva (no picar directo en `main`).
 - **Persistencia:** FUSIONADA por PR (guardar + cargar en persistencia/repositorio.py).
@@ -145,13 +145,24 @@ vive en `README.md`; aquí va el "por dónde vamos".
     `respuesta_esperada` (respuesta real) en tests 404/422; en el test del 200 se puede añadir un 2º DELETE → 404 (prueba
     que se borró de verdad); en `test_reserva_libre_se_acepta`, `isinstance(id, str)` → `UUID(id_reserva)`.
   - PR #18 mergeado; ramas locales viejas borradas; solo `main`, al día. (Se corrigió un `git push -u origin main` → se sube la rama de trabajo, nunca main.)
-  - ⭐ SIGUIENTE (petición suya, 2026-11-18): BASE DE DATOS «para ver cómo es». Es el capstone del README: cambiar JSON →
-    BBDD tocando SOLO la persistencia; los 21 tests deben seguir en verde (son la red de seguridad del cambio).
-    Empezar por lo MACRO, razonado por él: ¿qué BBDD? (SQLite: viene con Python, un archivo, ya la usó en el inmobiliario
-    — tablas, claves foráneas, JOIN — vs PostgreSQL: servidor real, como en empresas, se levanta con Docker → enlaza con su
-    curso de Docker); ¿qué tablas? (pistas, reservas, usuarios-de-reserva: una reserva tiene VARIOS usuarios → relación);
-    ¿qué capas cambian y cuáles no? (solo repositorio; las firmas de cargar/guardar se mantienen = el contrato).
-    Ojo con el `id` UUID (columna de texto) y las fechas (texto ISO o tipo fecha).
+  - ⭐ BASE DE DATOS POSTGRESQL EN CURSO (rama `feature/postgres`). Decisiones suyas: PostgreSQL (no SQLite) con Docker;
+    opción A primero (mantener las 4 firmas del repositorio = contrato; «guardar» = reemplazar todo en una transacción) y
+    opción B después (contrato eficiente: insertar una, borrar por id, filtrar por fechas en la BBDD).
+    · DISEÑO (README §6): pistas(numero PK), usuarios(id INTEGER PK, nombre, apellidos, rol), reservas(id UUID PK, pista →
+      pistas, fecha_inicio, fecha_fin TIMESTAMP), reserva_usuarios(reserva_id → reservas, usuario_id → usuarios,
+      PK(reserva_id, usuario_id)) — tabla intermedia por la relación muchos-a-muchos.
+    · MONTADO: `compose.yaml` (postgres:17, usuario/clave/bd = reservas, puerto 5432, volumen datos_postgres);
+      `uv add "psycopg[binary]"`; `persistencia/esquema.sql` (4× CREATE TABLE IF NOT EXISTS, en orden por las FK),
+      ejecutado con `docker compose exec -T db psql -U reservas -d reservas < persistencia/esquema.sql`; `\dt` muestra
+      las 4 tablas. Commit `9b25ba3`.
+    · CAMBIADO: `cargar_pista` lee de PostgreSQL (`with psycopg.connect(...)` → `SELECT numero FROM pistas` → `fetchall()`
+      lista de tuplas → `Pista(fila[0])`). Probado con pistas 1 y 2 insertadas por psql.
+    · Pendientes pequeños: borrar la constante `DIRECCION` (copiada del ejemplo de biblioteca) y renombrar el parámetro
+      `DIRECCION` → `direccion`; ANTES DEL PR borrar la versión JSON aparcada entre comillas triples (git la conserva).
+  - SIGUIENTE: `guardar_pista` en PostgreSQL. OJO al diseñarla: «reemplazar todo» con DELETE FROM pistas fallará si hay
+    reservas que apuntan a esas pistas (clave foránea) → razonarlo con él. Luego cargar_reserva (JOIN con reserva_usuarios
+    y usuarios), guardar_reserva (transacción: borrar + insertar reservas, usuarios y enlaces), la dirección en `get_ruta*`
+    (interfaz) y una BBDD de tests para que los tests no toquen la real. Objetivo: los tests en verde contra Postgres.
   - Capacidades pendientes para después: modificar reserva (PUT /reserva/{id}), «consultar mis reservas», registrar usuario,
     aviso 24 h.
   - Ideas apuntadas: «consultar mis reservas» (siguiente capacidad tras cancelar; filtrar «las mías» de verdad requiere
@@ -446,6 +457,21 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - Atascos: preparar con `guardar_reserva([dict])` (pide objetos) → POST por la puerta; URL sin prefijo `/reserva` (404);
   `{id}` en vez de `["id"]`; intentó «id+1» para el 404; faltaban `.clear()`.
 - Dudas para la próxima: ninguna. PR y elegir siguiente capacidad.
+
+### 2026-11-21/22 — Arranca PostgreSQL: diseño, Docker, esquema y primera función
+- Hecho: decisión PostgreSQL + Docker; diseño de 4 tablas (README); compose.yaml; psycopg; esquema.sql ejecutado;
+  cargar_pista sobre PostgreSQL.
+- Aprendió: una celda = un dato (1ª forma normal; los arrays de Postgres se evitan); relación muchos-a-muchos → tabla
+  intermedia; PRIMARY KEY (simple y de pareja — es una regla, no crea columnas) y REFERENCES (clave foránea, la BBDD
+  vigila que exista lo apuntado); tipos INTEGER/TEXT/TIMESTAMP/UUID; compose.yaml (servicio, imagen, variables, puertos,
+  VOLUMEN para que los datos sobrevivan al contenedor); `docker compose up -d`/`ps`/`exec`; driver psycopg; cadena de
+  conexión; CREATE TABLE IF NOT EXISTS (idempotente) y el orden por las FK; `;` al final de cada sentencia;
+  `with psycopg.connect()`, `.execute()`, `.fetchall()` → lista de tuplas, `fila[0]`; refactorizar en pasos seguros
+  (cambiar lo de dentro sin tocar lo de fuera, luego mejorar el contrato).
+- Atascos: quería columna `usuarios` en reservas (el enlace vive solo en la intermedia); usuarios.id como UUID (el modelo
+  es int); faltaba `;`; nombres en plural en la intermedia; copió la constante del ejemplo de la biblioteca; firma
+  `ruta = DIRECCION: str` (orden nombre : tipo = valor).
+- Dudas para la próxima: ninguna. guardar_pista (cuidado con las claves foráneas).
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 

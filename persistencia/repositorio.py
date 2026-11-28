@@ -8,6 +8,9 @@ from dominio.modelos import Pista, Usuario, Reserva
 from datetime import datetime
 #UUID: para convertir el id guardado (texto) de vuelta a UUID
 from uuid import UUID
+#importamos psycopg que es para conectarnos a postges
+import psycopg
+
 
 # FUNCIÓN: guarda la lista de reservas en un archivo JSON (reescribe el archivo entero).
 def guardar_reserva(reservas: list[Reserva], ruta: str) -> None:
@@ -48,7 +51,9 @@ def cargar_reserva(ruta: str) -> list[Reserva]:
     # Devuelve la lista de objetos Reserva (fuera de los for: cuando ya están todas)
     return lista_reservas
 
+"""
 # Funcion: guardar la lista de pistas
+#La dejamos comentada ya que hemos creado la otra que si hace la conexion con la bbdd
 def guardar_pista(pistas: list[Pista], ruta: str) -> None:
     #convierte cada pista en un diccionario
     pistas = [asdict(p) for p in pistas]
@@ -56,7 +61,21 @@ def guardar_pista(pistas: list[Pista], ruta: str) -> None:
     with open(ruta,"w") as f:
         # Escribe la lista en el archivo
         json.dump(pistas,f)
+"""
+#funcion: guardar pistas
+def guardar_pista(pistas: list[Pista], direccion: str) -> None:
+    #abrimos la conexion a la bbdd
+    with psycopg.connect(direccion) as conexion:
+        #como cada una está en diccionario, recorro cada una y guardo en la bbdd
+        for pista in pistas:
+            conexion.execute(
+                "INSERT INTO pistas (numero) VALUES (%s) ON CONFLICT (numero) DO NOTHING", #Lo hacemos de esta manera para evitar inyecciones SQL
+                (pista.numero,) 
+            )
 
+"""
+#funcion que usabamos para guarda cargar pistas desde un archivo json,
+#la dejamos en legacy cuando pasamos a postgres
 # FUNCION: carga el listado de pistas, entrega una lista de objetos pista
 def cargar_pista(ruta: str) -> list[Pista]:
     #creo una lista vacia para añadir aqui las pistas
@@ -76,3 +95,21 @@ def cargar_pista(ruta: str) -> list[Pista]:
         return lista_pistas
     #Devuelvo el listado de objeto pistas
     return lista_pistas
+"""
+#funcion que usamos para cargar pistas desde la bbdd
+def cargar_pista(direccion: str) -> list[Pista]:
+
+    # abre la conexión y la cierra sola al salir del bloque
+    with psycopg.connect(direccion) as conexion: 
+        # manda la consulta SQL al servidor        
+        cursor = conexion.execute("SELECT numero FROM pistas")   
+        # recoge TODAS las filas de la respuesta, nos devuelve una lista de tupla (0,),etc
+        filas = cursor.fetchall()                
+        # tendremos que hacer un bucle sobre pistas
+        lista_pistas = []
+        for p in filas:
+            #como son tuplas recuperamos siempre el valor 0
+            lista_pistas.append(Pista(p[0]))
+    #Retornamos el listado de pistas
+    return lista_pistas
+    
