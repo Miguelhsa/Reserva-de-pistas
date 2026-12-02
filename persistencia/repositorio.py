@@ -11,7 +11,7 @@ from uuid import UUID
 #importamos psycopg que es para conectarnos a postges
 import psycopg
 
-
+"""
 # FUNCIÓN: guarda la lista de reservas en un archivo JSON (reescribe el archivo entero).
 def guardar_reserva(reservas: list[Reserva], ruta: str) -> None:
     # Convierte cada Reserva en diccionario (JSON no entiende objetos)
@@ -20,6 +20,44 @@ def guardar_reserva(reservas: list[Reserva], ruta: str) -> None:
     with open(ruta,"w") as f:
         # Escribe la lista en el archivo; default=str convierte las fechas a texto (JSON no sabe guardar datetime)
         json.dump(datos,f,default=str)
+"""
+
+#Funcion guarda la lista de reservas en bbdd, importante manterner el orden de 
+#las cosas que se guardan ya que son dependientes, o se guarda todo o no se guarda nada. 
+#para eso usamos el with psycopg.connect
+def guardar_reserva(reservas: list[Reserva], direccion: str) -> None:
+    #pasos:
+    #conectamos a la bbdd
+    with psycopg.connect(direccion) as conexion:
+        #1. borrar las tablas de reservar_usuarios
+        conexion.execute(
+            """DELETE FROM reserva_usuarios"""
+        )
+        #2. borrar las tabla reserva
+        conexion.execute(
+            """DELETE FROM reservas"""
+        )
+        #3. en caso de que haya usuarios nuevos crearlos
+        for reserva in reservas:
+            for usuario in reserva.usuarios:
+                conexion.execute(
+                    "INSERT INTO usuarios (id, nombre, apellidos, rol) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                    (usuario.id,usuario.nombre,usuario.apellidos,usuario.rol)
+                )
+        #4. guardar las todas las reservas existentes y las nuevas
+        #aprovechamos el bucle anterior
+            conexion.execute(
+                "INSERT INTO reservas (id, pista, fecha_inicio, fecha_fin) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                (reserva.id,reserva.pista.numero,reserva.fecha_inicio,reserva.fecha_fin)
+            )
+        #5. guardar las reserva_usuarios
+            for usuario in reserva.usuarios:
+                conexion.execute(
+                    "INSERT INTO reserva_usuarios (reserva_id, usuario_id) VALUES (%s,%s)",
+                    (reserva.id,usuario.id)
+                ) 
+
+
 
 """
 # FUNCIÓN: lee el archivo JSON y reconstruye los objetos Reserva (el viaje inverso de guardar).

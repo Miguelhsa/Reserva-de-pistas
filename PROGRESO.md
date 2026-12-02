@@ -167,8 +167,17 @@ vive en `README.md`; aquí va el "por dónde vamos".
     solo la 1ª vez que ve el id; en cada fila añade su Usuario) → `return list(reservas_por_id.values())`; parámetro
     `direccion`. Probada: 1 Reserva con 3 usuarios. Nota: con JOIN, una reserva sin jugadores no se cargaría (→ LEFT JOIN si
     algún día hace falta).
-  - SIGUIENTE después: guardar_reserva (transacción: borrar enlaces + reservas, upsert usuarios con ON CONFLICT, insertar
-    reservas y enlaces), la dirección en `get_ruta*` (interfaz) y una BBDD de tests. Objetivo: tests en verde contra Postgres.
+  - `guardar_reserva` HECHA (2026-12-02): en UNA transacción (`with psycopg.connect`): DELETE reserva_usuarios → DELETE
+    reservas → por cada reserva: usuarios con ON CONFLICT (id) DO NOTHING (bucle anidado), INSERT reserva con
+    `reserva.pista.numero`, y en un 2º bucle los enlaces (reserva.id, usuario.id) DESPUÉS de insertar la reserva.
+    Probada con ida y vuelta: `cargar_reserva(d) == [r]` → True. ⭐ LAS 4 FUNCIONES DEL REPOSITORIO EN POSTGRESQL.
+    Remates: aparcar la guardar_reserva JSON (línea 16, sigue activa) y erratas de comentarios.
+  - SIGUIENTE: conectar la app y los tests. (1) La dirección real en `get_ruta`/`get_ruta_pistas` (interfaz) en lugar de
+    "reservas.json"/"pistas.json" — razonar con él dónde debe vivir (¿constante, variable de entorno/.env?). (2) Una BBDD
+    de tests (p. ej. `reservas_test`) para que los tests no toquen la real; `get_ruta_test*` devuelven su dirección.
+    (3) Reset de tests: `guardar_reserva([])` vacía reservas; `guardar_pista([])` YA NO VACÍA pistas (ON CONFLICT) →
+    decidir cómo resetear pistas en tests; y los POST de reservas necesitan que exista la pista (FK). (4) Ejecutar los 21
+    tests contra Postgres. Después: borrar código JSON aparcado, PR, y la opción B.
   - Capacidades pendientes para después: modificar reserva (PUT /reserva/{id}), «consultar mis reservas», registrar usuario,
     aviso 24 h.
   - Ideas apuntadas: «consultar mis reservas» (siguiente capacidad tras cancelar; filtrar «las mías» de verdad requiere
@@ -491,7 +500,11 @@ vive en `README.md`; aquí va el "por dónde vamos".
   usuarios en un segundo bucle separado y posiciones corridas (5-8). Pidió repasarlo otra vez mañana.
 - 2026-12-02: repaso y cierre de cargar_reserva. Aprendió: fetchall da una fila por cada inscripción (de todas las reservas);
   `.values()` (contenido) vs `.keys()` (pestañas) y `list(...)`. Arregló él solo `Pista(fila[1])`.
-- Dudas para la próxima: ninguna. guardar_reserva.
+- 2026-12-02 (2): guardar_reserva. Aprendió: orden de borrado (de lo que apunta a lo apuntado) inverso al de inserción;
+  los usuarios no se borran; transacción = todo o nada (si falla a mitad no pierdes lo viejo); bucles anidados para llegar
+  a los usuarios de cada reserva; el enlace va después de insertar la reserva (FK); sacar `pista.numero` para la celda.
+  Atascos: borrados en orden inverso; sangría fuera del with; paso 5 fuera del bucle.
+- Dudas para la próxima: ninguna. Conectar la app y los tests a PostgreSQL.
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 
