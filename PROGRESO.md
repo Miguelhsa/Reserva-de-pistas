@@ -8,7 +8,7 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - **Proyecto:** motor de reservas de pista de pádel. Backend por capas (interfaz / dominio / persistencia).
 - **Regla de negocio central:** una franja de una pista no se puede reservar dos veces (no solapar).
 - **Fase:** DOMINIO completo (modelos, regla `se_solapa_con` + `choca_con_existentes`, `crear_reserva`) y PERSISTENCIA completa (`guardar` + `cargar` a JSON en `persistencia/repositorio.py`), verificada con round-trip (guardar → cargar → `==` da True). Fase 0 hecha.
-- **Última sesión:** 2026-11-22.
+- **Última sesión:** 2026-12-02.
 - **Repo:** github.com/Miguelhsa/Reserva-de-pistas (rama `main`). `crear_reserva` fusionada por PR.
 - **Flujo de trabajo:** en equipo — rama de feature + Pull Request para cada cosa nueva (no picar directo en `main`).
 - **Persistencia:** FUSIONADA por PR (guardar + cargar en persistencia/repositorio.py).
@@ -159,10 +159,16 @@ vive en `README.md`; aquí va el "por dónde vamos".
       lista de tuplas → `Pista(fila[0])`). Probado con pistas 1 y 2 insertadas por psql.
     · Pendientes pequeños: borrar la constante `DIRECCION` (copiada del ejemplo de biblioteca) y renombrar el parámetro
       `DIRECCION` → `direccion`; ANTES DEL PR borrar la versión JSON aparcada entre comillas triples (git la conserva).
-  - SIGUIENTE: `guardar_pista` en PostgreSQL. OJO al diseñarla: «reemplazar todo» con DELETE FROM pistas fallará si hay
-    reservas que apuntan a esas pistas (clave foránea) → razonarlo con él. Luego cargar_reserva (JOIN con reserva_usuarios
-    y usuarios), guardar_reserva (transacción: borrar + insertar reservas, usuarios y enlaces), la dirección en `get_ruta*`
-    (interfaz) y una BBDD de tests para que los tests no toquen la real. Objetivo: los tests en verde contra Postgres.
+  - `guardar_pista` HECHA (2026-11-28): «guardar» ya no es borrar+reinsertar (DELETE FROM pistas fallaría por la FK de
+    reservas → PostgreSQL protege la coherencia); ahora es «asegura que existen»: por cada pista
+    `INSERT INTO pistas (numero) VALUES (%s) ON CONFLICT (numero) DO NOTHING` con `(pista.numero,)`. Probada.
+    Constante DIRECCION borrada y parámetro `direccion` en minúscula.
+  - `cargar_reserva` HECHA (2026-12-02): JOIN de 3 tablas → dict `reservas_por_id` (crea la Reserva con `Pista(fila[1])`
+    solo la 1ª vez que ve el id; en cada fila añade su Usuario) → `return list(reservas_por_id.values())`; parámetro
+    `direccion`. Probada: 1 Reserva con 3 usuarios. Nota: con JOIN, una reserva sin jugadores no se cargaría (→ LEFT JOIN si
+    algún día hace falta).
+  - SIGUIENTE después: guardar_reserva (transacción: borrar enlaces + reservas, upsert usuarios con ON CONFLICT, insertar
+    reservas y enlaces), la dirección en `get_ruta*` (interfaz) y una BBDD de tests. Objetivo: tests en verde contra Postgres.
   - Capacidades pendientes para después: modificar reserva (PUT /reserva/{id}), «consultar mis reservas», registrar usuario,
     aviso 24 h.
   - Ideas apuntadas: «consultar mis reservas» (siguiente capacidad tras cancelar; filtrar «las mías» de verdad requiere
@@ -471,7 +477,21 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - Atascos: quería columna `usuarios` en reservas (el enlace vive solo en la intermedia); usuarios.id como UUID (el modelo
   es int); faltaba `;`; nombres en plural en la intermedia; copió la constante del ejemplo de la biblioteca; firma
   `ruta = DIRECCION: str` (orden nombre : tipo = valor).
-- Dudas para la próxima: ninguna. guardar_pista (cuidado con las claves foráneas).
+- 2026-11-28: guardar_pista. Aprendió: la FK impide borrar pistas con reservas (y tiene razón); `ON CONFLICT ... DO
+  NOTHING`; INYECCIÓN SQL y por qué nunca f-strings en SQL → parámetros `%s` + tupla aparte (un %s por columna, tupla de un
+  elemento con coma); TODO el SQL dentro de las comillas; el `with psycopg.connect` confirma al salir (commit) o deshace;
+  `OperationalError ... Connection refused` = el servidor no está (Docker parado), no es tu código; el volumen conserva los
+  datos. Atascos: columna `valor` inventada (par clave-valor); `asdict` innecesario; ON CONFLICT fuera de las comillas.
+- 2026-11-28 tarde / 30: cargar_reserva. Aprendió: el JOIN devuelve una fila por jugador; consulta con columnas explícitas
+  en orden fijo (no SELECT *) porque se leen por posición; probar el SQL en psql antes de meterlo en Python; textos
+  pegados sin espacio al partir líneas → comillas triples; psycopg ya devuelve UUID y datetime (no hay que convertir);
+  agrupar filas con un dict id → objeto (`dict[clave] = valor`, `clave in dict`, `list(dict.values())`); el `if` evita
+  crear la misma reserva en cada fila (sin él se machaca y se pierden jugadores). Atascos: unió `pistas` sin necesidad y
+  faltaba `usuarios`; erratas al copiar (coma antes de FROM, `reserva_usuarios.id`); `reservas[0]`; `Reserva` sin llamar;
+  usuarios en un segundo bucle separado y posiciones corridas (5-8). Pidió repasarlo otra vez mañana.
+- 2026-12-02: repaso y cierre de cargar_reserva. Aprendió: fetchall da una fila por cada inscripción (de todas las reservas);
+  `.values()` (contenido) vs `.keys()` (pestañas) y `list(...)`. Arregló él solo `Pista(fila[1])`.
+- Dudas para la próxima: ninguna. guardar_reserva.
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 

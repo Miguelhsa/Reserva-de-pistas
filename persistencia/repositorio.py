@@ -21,7 +21,7 @@ def guardar_reserva(reservas: list[Reserva], ruta: str) -> None:
         # Escribe la lista en el archivo; default=str convierte las fechas a texto (JSON no sabe guardar datetime)
         json.dump(datos,f,default=str)
 
-
+"""
 # FUNCIÓN: lee el archivo JSON y reconstruye los objetos Reserva (el viaje inverso de guardar).
 def cargar_reserva(ruta: str) -> list[Reserva]:
     # Aquí se irán acumulando las reservas ya convertidas en objetos
@@ -50,6 +50,50 @@ def cargar_reserva(ruta: str) -> list[Reserva]:
         return lista_reservas
     # Devuelve la lista de objetos Reserva (fuera de los for: cuando ya están todas)
     return lista_reservas
+"""
+
+#funcion para cargar reserva
+def cargar_reserva(direccion: str) -> list[Reserva]:
+    #abre la conexion y la cierra sola al salir
+    with psycopg.connect(direccion) as conexion:
+        #ejecutamos la consulta
+        cursor = conexion.execute(
+        """SELECT reservas.id, reservas.pista,
+        reservas.fecha_inicio, reservas.fecha_fin, 
+        usuarios.id, usuarios.nombre, usuarios.apellidos, usuarios.rol
+        FROM reservas
+        JOIN reserva_usuarios
+        ON reservas.id=reserva_usuarios.reserva_id
+        JOIN usuarios
+        ON reserva_usuarios.usuario_id=usuarios.id
+        """)
+        #Extraido todas las lineas correspondientes a la consulta,
+        #Tener en cuenta que tendremos tantas filas como usuarios.id pertenecientes a esa reserva
+        filas = cursor.fetchall()
+        #creo un diccionario vacio donde hare un bucle para crear la Reserva
+        reservas_por_id = {}
+        #Bucle para crear la reserva, el id me lo habrán dado
+        for fila in filas:
+            if fila[0] not in reservas_por_id:
+                #construyo una reserva con el id, es la primera vez que ve este id
+                reservas_por_id[fila[0]] = Reserva (
+                    Pista(fila[1]),
+                    [], #usuarios
+                    fila[2],
+                    fila[3],
+                    fila[0]
+                )
+            #hay que construir los usuarios, dentro del bucle
+            usuario = Usuario(
+                fila[4],
+                fila[5],
+                fila[6],
+                fila[7]
+            )
+            #cada uno de los usuarios agregarlo a la reserva_por_id, que es un diccionario
+            reservas_por_id[fila[0]].usuarios.append(usuario)
+        #hay que convertirlo a lista
+        return list(reservas_por_id.values())
 
 """
 # Funcion: guardar la lista de pistas
