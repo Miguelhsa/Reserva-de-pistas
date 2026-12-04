@@ -8,7 +8,7 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - **Proyecto:** motor de reservas de pista de pádel. Backend por capas (interfaz / dominio / persistencia).
 - **Regla de negocio central:** una franja de una pista no se puede reservar dos veces (no solapar).
 - **Fase:** DOMINIO completo (modelos, regla `se_solapa_con` + `choca_con_existentes`, `crear_reserva`) y PERSISTENCIA completa (`guardar` + `cargar` a JSON en `persistencia/repositorio.py`), verificada con round-trip (guardar → cargar → `==` da True). Fase 0 hecha.
-- **Última sesión:** 2026-11-18.
+- **Última sesión:** 2026-12-02.
 - **Repo:** github.com/Miguelhsa/Reserva-de-pistas (rama `main`). `crear_reserva` fusionada por PR.
 - **Flujo de trabajo:** en equipo — rama de feature + Pull Request para cada cosa nueva (no picar directo en `main`).
 - **Persistencia:** FUSIONADA por PR (guardar + cargar en persistencia/repositorio.py).
@@ -144,8 +144,48 @@ vive en `README.md`; aquí va el "por dónde vamos".
   - Pendientes pequeños: sacar traducción y return FUERA del try en `solicitar_cancelar_reserva`; renombrar
     `respuesta_esperada` (respuesta real) en tests 404/422; en el test del 200 se puede añadir un 2º DELETE → 404 (prueba
     que se borró de verdad); en `test_reserva_libre_se_acepta`, `isinstance(id, str)` → `UUID(id_reserva)`.
-  - SIGUIENTE: commit + push + PR de `feature/orquestador-cancelar`. Luego elegir capacidad: modificar reserva (≈ cancelar +
-    crear, por id con PUT /reserva/{id}), «consultar mis reservas», registrar usuario o aviso 24h.
+  - PR #18 mergeado; ramas locales viejas borradas; solo `main`, al día. (Se corrigió un `git push -u origin main` → se sube la rama de trabajo, nunca main.)
+  - ⭐ BASE DE DATOS POSTGRESQL EN CURSO (rama `feature/postgres`). Decisiones suyas: PostgreSQL (no SQLite) con Docker;
+    opción A primero (mantener las 4 firmas del repositorio = contrato; «guardar» = reemplazar todo en una transacción) y
+    opción B después (contrato eficiente: insertar una, borrar por id, filtrar por fechas en la BBDD).
+    · DISEÑO (README §6): pistas(numero PK), usuarios(id INTEGER PK, nombre, apellidos, rol), reservas(id UUID PK, pista →
+      pistas, fecha_inicio, fecha_fin TIMESTAMP), reserva_usuarios(reserva_id → reservas, usuario_id → usuarios,
+      PK(reserva_id, usuario_id)) — tabla intermedia por la relación muchos-a-muchos.
+    · MONTADO: `compose.yaml` (postgres:17, usuario/clave/bd = reservas, puerto 5432, volumen datos_postgres);
+      `uv add "psycopg[binary]"`; `persistencia/esquema.sql` (4× CREATE TABLE IF NOT EXISTS, en orden por las FK),
+      ejecutado con `docker compose exec -T db psql -U reservas -d reservas < persistencia/esquema.sql`; `\dt` muestra
+      las 4 tablas. Commit `9b25ba3`.
+    · CAMBIADO: `cargar_pista` lee de PostgreSQL (`with psycopg.connect(...)` → `SELECT numero FROM pistas` → `fetchall()`
+      lista de tuplas → `Pista(fila[0])`). Probado con pistas 1 y 2 insertadas por psql.
+    · Pendientes pequeños: borrar la constante `DIRECCION` (copiada del ejemplo de biblioteca) y renombrar el parámetro
+      `DIRECCION` → `direccion`; ANTES DEL PR borrar la versión JSON aparcada entre comillas triples (git la conserva).
+  - `guardar_pista` HECHA (2026-11-28): «guardar» ya no es borrar+reinsertar (DELETE FROM pistas fallaría por la FK de
+    reservas → PostgreSQL protege la coherencia); ahora es «asegura que existen»: por cada pista
+    `INSERT INTO pistas (numero) VALUES (%s) ON CONFLICT (numero) DO NOTHING` con `(pista.numero,)`. Probada.
+    Constante DIRECCION borrada y parámetro `direccion` en minúscula.
+  - `cargar_reserva` HECHA (2026-12-02): JOIN de 3 tablas → dict `reservas_por_id` (crea la Reserva con `Pista(fila[1])`
+    solo la 1ª vez que ve el id; en cada fila añade su Usuario) → `return list(reservas_por_id.values())`; parámetro
+    `direccion`. Probada: 1 Reserva con 3 usuarios. Nota: con JOIN, una reserva sin jugadores no se cargaría (→ LEFT JOIN si
+    algún día hace falta).
+  - `guardar_reserva` HECHA (2026-12-02): en UNA transacción (`with psycopg.connect`): DELETE reserva_usuarios → DELETE
+    reservas → por cada reserva: usuarios con ON CONFLICT (id) DO NOTHING (bucle anidado), INSERT reserva con
+    `reserva.pista.numero`, y en un 2º bucle los enlaces (reserva.id, usuario.id) DESPUÉS de insertar la reserva.
+    Probada con ida y vuelta: `cargar_reserva(d) == [r]` → True. ⭐ LAS 4 FUNCIONES DEL REPOSITORIO EN POSTGRESQL.
+    Remates: aparcar la guardar_reserva JSON (línea 16, sigue activa) y erratas de comentarios.
+  - CONECTAR LA APP Y LOS TESTS — EN CURSO (2026-12-02). Decidido por él: la dirección (lleva usuario/clave) vive en
+    VARIABLES DE ENTORNO. Hecho: `.env` (gitignored) con `DATABASE_URL=…/reservas` y `DATABASE_URL_TEST=…/reservas_test`;
+    `.env.example` (sin claves, sí se sube); `uv add python-dotenv`. Entendido: `load_dotenv()` copia el .env a
+    `os.environ` (variables de entorno del programa, como un dict) y va UNA vez en el punto de entrada (`interfaz/app.py`,
+    antes de importar los routers); se importa `from dotenv import load_dotenv`.
+  - SIGUIENTE: (1) `load_dotenv()` en app.py; (2) `get_ruta()` y `get_ruta_pistas()` → `return os.environ["DATABASE_URL"]`
+    (import os) y borrar RUTA_RESERVAS/RUTA_PISTAS — las dos devuelven ya la misma dirección (misma BBDD, tablas distintas);
+    no unificarlas aún (opción A). (3) Crear la BBDD `reservas_test` en el contenedor y aplicarle `esquema.sql`; los
+    `get_ruta_test*` de los tests devuelven `os.environ["DATABASE_URL_TEST"]` (los tests también necesitan load_dotenv).
+    (4) Reset de tests: `guardar_pista([])` ya NO vacía (ON CONFLICT) → decidir cómo vaciar pistas (orden: reservas antes);
+    los POST de reserva necesitan que exista la pista (FK). (5) Ejecutar los 21 tests contra Postgres. Luego: borrar código
+    JSON aparcado, PR, opción B.
+  - Capacidades pendientes para después: modificar reserva (PUT /reserva/{id}), «consultar mis reservas», registrar usuario,
+    aviso 24 h.
   - Ideas apuntadas: «consultar mis reservas» (siguiente capacidad tras cancelar; filtrar «las mías» de verdad requiere
     registro de usuarios).
 
@@ -438,6 +478,54 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - Atascos: preparar con `guardar_reserva([dict])` (pide objetos) → POST por la puerta; URL sin prefijo `/reserva` (404);
   `{id}` en vez de `["id"]`; intentó «id+1» para el 404; faltaban `.clear()`.
 - Dudas para la próxima: ninguna. PR y elegir siguiente capacidad.
+
+### 2026-11-21/22 — Arranca PostgreSQL: diseño, Docker, esquema y primera función
+- Hecho: decisión PostgreSQL + Docker; diseño de 4 tablas (README); compose.yaml; psycopg; esquema.sql ejecutado;
+  cargar_pista sobre PostgreSQL.
+- Aprendió: una celda = un dato (1ª forma normal; los arrays de Postgres se evitan); relación muchos-a-muchos → tabla
+  intermedia; PRIMARY KEY (simple y de pareja — es una regla, no crea columnas) y REFERENCES (clave foránea, la BBDD
+  vigila que exista lo apuntado); tipos INTEGER/TEXT/TIMESTAMP/UUID; compose.yaml (servicio, imagen, variables, puertos,
+  VOLUMEN para que los datos sobrevivan al contenedor); `docker compose up -d`/`ps`/`exec`; driver psycopg; cadena de
+  conexión; CREATE TABLE IF NOT EXISTS (idempotente) y el orden por las FK; `;` al final de cada sentencia;
+  `with psycopg.connect()`, `.execute()`, `.fetchall()` → lista de tuplas, `fila[0]`; refactorizar en pasos seguros
+  (cambiar lo de dentro sin tocar lo de fuera, luego mejorar el contrato).
+- Atascos: quería columna `usuarios` en reservas (el enlace vive solo en la intermedia); usuarios.id como UUID (el modelo
+  es int); faltaba `;`; nombres en plural en la intermedia; copió la constante del ejemplo de la biblioteca; firma
+  `ruta = DIRECCION: str` (orden nombre : tipo = valor).
+- 2026-11-28: guardar_pista. Aprendió: la FK impide borrar pistas con reservas (y tiene razón); `ON CONFLICT ... DO
+  NOTHING`; INYECCIÓN SQL y por qué nunca f-strings en SQL → parámetros `%s` + tupla aparte (un %s por columna, tupla de un
+  elemento con coma); TODO el SQL dentro de las comillas; el `with psycopg.connect` confirma al salir (commit) o deshace;
+  `OperationalError ... Connection refused` = el servidor no está (Docker parado), no es tu código; el volumen conserva los
+  datos. Atascos: columna `valor` inventada (par clave-valor); `asdict` innecesario; ON CONFLICT fuera de las comillas.
+- 2026-11-28 tarde / 30: cargar_reserva. Aprendió: el JOIN devuelve una fila por jugador; consulta con columnas explícitas
+  en orden fijo (no SELECT *) porque se leen por posición; probar el SQL en psql antes de meterlo en Python; textos
+  pegados sin espacio al partir líneas → comillas triples; psycopg ya devuelve UUID y datetime (no hay que convertir);
+  agrupar filas con un dict id → objeto (`dict[clave] = valor`, `clave in dict`, `list(dict.values())`); el `if` evita
+  crear la misma reserva en cada fila (sin él se machaca y se pierden jugadores). Atascos: unió `pistas` sin necesidad y
+  faltaba `usuarios`; erratas al copiar (coma antes de FROM, `reserva_usuarios.id`); `reservas[0]`; `Reserva` sin llamar;
+  usuarios en un segundo bucle separado y posiciones corridas (5-8). Pidió repasarlo otra vez mañana.
+- 2026-12-02: repaso y cierre de cargar_reserva. Aprendió: fetchall da una fila por cada inscripción (de todas las reservas);
+  `.values()` (contenido) vs `.keys()` (pestañas) y `list(...)`. Arregló él solo `Pista(fila[1])`.
+- 2026-12-02 (2): guardar_reserva. Aprendió: orden de borrado (de lo que apunta a lo apuntado) inverso al de inserción;
+  los usuarios no se borran; transacción = todo o nada (si falla a mitad no pierdes lo viejo); bucles anidados para llegar
+  a los usuarios de cada reserva; el enlace va después de insertar la reserva (FK); sacar `pista.numero` para la celda.
+  Atascos: borrados en orden inverso; sangría fuera del with; paso 5 fuera del bucle.
+- 2026-12-02 (3): .env y variables de entorno. Aprendió: secretos fuera del código; mismo código, distinto .env por máquina;
+  `.env.example` para el equipo; `os.environ` como diccionario de variables del sistema; nombre de instalación
+  (python-dotenv) ≠ nombre de import (dotenv).
+- Dudas para la próxima: ninguna. Seguir con load_dotenv en app.py y get_ruta leyendo DATABASE_URL.
+- 2026-12-03: app y tests conectados a PostgreSQL → 23 passed. Hecho: `load_dotenv()` solo en app.py; `get_ruta()` y
+  `get_ruta_pistas()` devuelven `os.environ["DATABASE_URL"]`; BD `reservas_test` (ya existía) + esquema; `conftest.py`
+  con `load_dotenv()` y fixture `@pytest.fixture(autouse=True)` que hace `TRUNCATE` de las 4 tablas antes de cada test;
+  constantes de test = `os.environ["DATABASE_URL_TEST"]`; los tests que hacen POST /reserva crean antes `Pista(1)` (FK).
+  Aprendió: variables de entorno como "mochila" del programa; leer la mochila funciona si ya está llena en ese momento
+  (routers: dentro de la función; tests: conftest corre antes); constante (llamadas directas) vs función (Depends);
+  conftest.py y fixtures; TRUNCATE vs DELETE vs DROP; test que dependía de datos sobrantes (409) y de una FK sin preparar.
+  Atascos: borró las constantes en vez de cambiar su valor; necesitó ayuda directa con la línea guardar_pista en 5 tests.
+- Siguiente: retoques de comentarios en conftest (decorador pegado al def; "vacía las tablas"); quitar los
+  `guardar_reserva([])`/`guardar_pista([])` de los tests (ya los cubre el fixture); borrar el JSON aparcado en
+  repositorio.py y los .json sobrantes; commit (+ .env.example, NUNCA .env) y PR de feature/postgres.
+- Bug destapado (para después): reservar una pista que no existe da 500 (FK) → el dominio debería validarlo (404).
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 

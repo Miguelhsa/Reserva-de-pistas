@@ -1,0 +1,14 @@
+services:
+  db:                                  # el "servicio" se llama db (la base de datos)
+    image: postgres:17                 # la imagen oficial de PostgreSQL, versión 17
+    environment:                       # variables con las que arranca el servidor:
+      POSTGRES_USER: reservas          #   usuario
+      POSTGRES_PASSWORD: reservas      #   contraseña (solo para tu Mac, no es un secreto real)
+      POSTGRES_DB: reservas            #   nombre de la base de datos que crea al nacer
+    ports:
+      - "5432:5432"                    # puerta de tu Mac : puerta del contenedor (5432 = la de PostgreSQL)
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data   # guarda los datos FUERA del contenedor
+
+volumes:
+  datos_postgres:                      # el "disco" donde viven los datos

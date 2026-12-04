@@ -5,8 +5,8 @@ from interfaz.app import app
 #Funcion que nos entrega la ruta, en este caso prod, pero haremos el cambio entre prod
 #y test con get_ruta_pistas_test
 from interfaz.routers.pistas import get_ruta_pistas
-#funcion que guarda las pistas, pero le pasaremos lista vacia para resetear 
-from persistencia.repositorio import guardar_pista
+# os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
+import os
 
 # Crea el "navegador falso": un cliente que hace peticiones HTTP (POST, GET...) a nuestra app
 # directamente en memoria, sin arrancar el servidor con fastapi dev. Así los tests pueden
@@ -17,20 +17,17 @@ cliente = TestClient(app)
 pista_test = {
     "numero": 1
 }
-#ruta para las pistas de prueba 
-RUTA_TEST_PISTAS = "test_pistas.json"
 
 #funcion que entrega la ruta de test, para los tests sustituiremos get_ruta_pistas por 
 #esta funcion con -> app.dependency_overrides[get_ruta_pistas] = get_ruta_pistas_test
 def get_ruta_pistas_test() -> str:
     #Devuelve la ruta de Test de pistas
-    return RUTA_TEST_PISTAS
+    return os.environ["DATABASE_URL_TEST"]
 
 #Test: vamos a ver varios casos.
 #1. Creacion de pista. Devuelve 200 y devuelve la pista
 def test_creacion_pista() -> None:
-    #llamamos a guarda_pista con la lista vacia, si no existe crea el archivo vacio
-    guardar_pista([],RUTA_TEST_PISTAS)
+
     #con overrides cambiamos una funcion por otra para llamar a la funcion que entrega la ruta test
     app.dependency_overrides[get_ruta_pistas] = get_ruta_pistas_test
     #llamamos al endpoint post crear pista y el resultado que nos arroja es HTTP 200 y la pista
@@ -44,9 +41,6 @@ def test_creacion_pista() -> None:
     
 #2. Intento de creacion de pista pero esta pista ya existe
 def test_error_pista_repetida() -> None:
-    #llamamos a guarda_pista con la lista vacia, si no existe crea el archivo vacio
-    #La volvemos a ejecutar por si necesitamos ejecutar unicamente este test y no tener ningun error.
-    guardar_pista([],RUTA_TEST_PISTAS)
     #con overrides cambiamos una funcion por otra para llamar a la funcion que entrega la ruta test
     app.dependency_overrides[get_ruta_pistas] = get_ruta_pistas_test
     #Creamos una pista con la pista test

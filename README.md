@@ -37,20 +37,24 @@ El sistema tiene varias responsabilidades:
 ```
 reservas-pistas/
 ├── dominio/
-│   └── modelos.py        # Pista, Usuario, Reserva + reglas: se_solapa_con, choca_con_existentes,
-│                         #   crear_reserva, crear_pista, consulta_pistas_libres
+│   └── modelos.py        # Pista, Usuario, Reserva (id UUID) + reglas: se_solapa_con, choca_con_existentes,
+│                         #   crear_reserva, crear_pista, consulta_pistas_libres, cancelar_reserva
 ├── persistencia/
-│   └── repositorio.py    # guardar/cargar reservas y pistas en JSON (si el archivo no existe → lista vacía)
+│   ├── repositorio.py    # guardar/cargar reservas y pistas en PostgreSQL (psycopg, SQL con parámetros %s)
+│   └── esquema.sql       # las 4 tablas (CREATE TABLE IF NOT EXISTS → se puede ejecutar las veces que quieras)
 ├── interfaz/
-│   ├── app.py            # crea la app y enchufa los routers (cuadro de enchufes)
-│   ├── orquestador.py    # coordina cada flujo (no decide ni toca archivos): reservar, dar_de_alta_pista,
-│   │                     #   consulta_disponibilidad
+│   ├── app.py            # carga el .env (load_dotenv), crea la app y enchufa los routers
+│   ├── orquestador.py    # coordina cada flujo (no decide ni toca la BBDD directamente): reservar,
+│   │                     #   dar_de_alta_pista, consulta_disponibilidad, cancelar_reserva_orquestador
 │   └── routers/
-│       ├── reservas.py   # POST /reserva, GET /reserva/disponibilidad (moldes In/Out, 409, Depends de rutas)
-│       └── pistas.py     # POST /pista (PistaIn/PistaOut, 409)
+│       ├── reservas.py   # POST /reserva, GET /reserva/disponibilidad, DELETE /reserva/{id}
+│       └── pistas.py     # POST /pista
 ├── test/                 # un archivo por capa/puerta: test_dominio, test_persistencia,
 │                         #   test_endpoint_reservas, test_endpoint_pistas
-├── conftest.py           # vacío: pone la raíz en el path para pytest
+├── conftest.py           # lo ejecuta pytest antes de todo: carga el .env y un fixture que vacía las tablas
+│                         #   antes de CADA test (TRUNCATE)
+├── compose.yaml          # PostgreSQL 17 en Docker (datos en un volumen)
+├── .env.example          # plantilla de variables (DATABASE_URL, DATABASE_URL_TEST); el .env real NO se sube
 ├── MAPA.html             # mapa visual interactivo (flujos, dependencias, tests)
 └── README.md             # este mapa
 ```
@@ -65,29 +69,63 @@ Atributos, ID, nombre, apellidos, rol
 
 ## 6. Estado y siguiente paso
 
-**Hecho (3 capacidades completas, cada una con todas sus capas y tests — 16 en verde):**
-- **Reservar una franja** — `POST /reserva` → `reservar()` → `crear_reserva` (no solapar → 409). Salida `ReservaOut` (sin id ni rol del usuario).
+**Cómo arrancarlo** (con Docker Desktop encendido):
+1. `cp .env.example .env` y poner usuario/clave reales (los de `compose.yaml`).
+2. `docker compose up -d` → levanta PostgreSQL.
+3. Crear las tablas (una vez por base de datos):
+   - app: `docker compose exec -T db psql -U reservas -d reservas < persistencia/esquema.sql`
+   - tests: `docker compose exec db createdb -U reservas reservas_test` y el mismo comando con `-d reservas_test`
+4. App: `uv run fastapi dev interfaz/app.py` → `/docs`. Tests: `uv run pytest`.
+
+**Hecho (4 capacidades completas, cada una con todas sus capas y tests — todo en verde sobre PostgreSQL):**
+- **Reservar una franja** — `POST /reserva` → `reservar()` → `crear_reserva` (no solapar → 409). Devuelve `ReservaOut` con su `id`.
 - **Dar de alta una pista** — `POST /pista` → `dar_de_alta_pista()` → `crear_pista` (número repetido → 409).
-- **Consultar disponibilidad** — `GET /reserva/disponibilidad?fecha_inicio=&fecha_fin=` → `consulta_disponibilidad()` →
-  `consulta_pistas_libres` (por cada pista, una reserva hipotética: si no choca, está libre) → `list[PistaOut]`.
-- Rutas de los archivos inyectadas con `Depends` → los tests usan archivos de prueba con `dependency_overrides`.
-- Arranque: `uv run fastapi dev interfaz/app.py` → `/docs`. Tests: `uv run pytest`.
+- **Consultar disponibilidad** — `GET /reserva/disponibilidad?fecha_inicio=&fecha_fin=` → `consulta_pistas_libres` → `list[PistaOut]`.
+- **Cancelar una reserva** — `DELETE /reserva/{id}` → `cancelar_reserva_orquestador()` → `cancelar_reserva`
+  (id inexistente → 404; id sin forma de UUID → 422). El `id` es un **UUID** que genera el **dominio**.
+- **Persistencia en PostgreSQL** (antes JSON). Se cambió SOLO la persistencia: las firmas de `repositorio.py` no cambiaron,
+  así que dominio, orquestador y routers siguieron igual. La dirección de la BBDD llega por `Depends(get_ruta)`, que la lee
+  de `os.environ["DATABASE_URL"]`; los tests la sustituyen con `dependency_overrides` por `DATABASE_URL_TEST`.
 
-**En curso: CANCELAR UNA RESERVA** (rama `feature/cancelar-reserva`). Modificar, más adelante (≈ cancelar + crear).
+Decisiones de la base de datos:
+- `guardar_reserva` = **reemplazar todo** dentro de una **transacción** (`with psycopg.connect`: todo o nada). Borra de lo
+  que apunta a lo apuntado (`reserva_usuarios` → `reservas`) e inserta al revés. Simple pero ineficiente → opción B.
+- `guardar_pista` = **"asegura que existen"** (`ON CONFLICT DO NOTHING`): no puede borrar pistas a las que apuntan reservas.
+- `cargar_reserva`: un JOIN de 3 tablas da una fila por jugador → se agrupan en un diccionario por `id` de reserva.
+- SQL siempre con parámetros `%s` + tupla, nunca f-strings (evita inyección SQL).
+- Tests independientes: un fixture `autouse` vacía las tablas antes de cada test; cada test crea lo que necesita (p. ej. la
+  pista antes de reservarla, por la foreign key).
 
-Decisiones de diseño:
-- **Identificador:** cada reserva tiene un `id` propio, **UUID**, que genera el **DOMINIO** al crear la reserva
-  (nunca viene de fuera: no se puede falsificar ni adivinar; no depende de la base de datos). Se cancela por `id`.
-  *Por qué no pista+inicio:* al modificar una reserva cambiarían; el `id` se mantiene.
-- **Puerta:** `DELETE /reserva/{id}` — el `id` va en el **path** (es la dirección de UNA reserva concreta).
-  Si no existe → **404**.
-- **Por capas:**
-  - *Dominio:* `Reserva` gana el campo `id` (UUID). Nueva regla `cancelar_reserva(id, existentes)`: la quita de la lista
-    o lanza error si no existe.
-  - *Persistencia:* guardar y cargar el `id`. Las reservas antiguas de `reservas.json` (sin `id`) se borran: son de prueba.
-  - *Orquestador:* nuevo flujo `cancelar`: cargar → `cancelar_reserva` → guardar (mismo patrón que `reservar`).
-  - *Interfaz:* `ReservaOut` devuelve el `id` (si no, el socio no sabría qué cancelar) + endpoint `DELETE`
-    (error del dominio → 404).
+Diseño de tablas (sigue a los modelos del dominio; una celda = un dato):
+```
+pistas
+  numero        INTEGER    PRIMARY KEY
+
+usuarios
+  id            INTEGER    PRIMARY KEY      (como Usuario.id; pasará a UUID con el registro de usuarios)
+  nombre        TEXT
+  apellidos     TEXT
+  rol           TEXT
+
+reservas
+  id            UUID       PRIMARY KEY      (lo genera el dominio)
+  pista         INTEGER    REFERENCES pistas(numero)
+  fecha_inicio  TIMESTAMP
+  fecha_fin     TIMESTAMP
+
+reserva_usuarios                            (tabla intermedia: relación MUCHOS A MUCHOS)
+  reserva_id    UUID       REFERENCES reservas(id)
+  usuario_id    INTEGER    REFERENCES usuarios(id)
+  PRIMARY KEY (reserva_id, usuario_id)      (la misma persona no puede estar dos veces en la misma reserva)
+```
+*Por qué una tabla intermedia:* una reserva tiene varios usuarios y un usuario está en varias reservas; una lista dentro
+de una celda impediría buscar «las reservas de Miguel», que la BBDD vigile que el usuario existe, y quitar a uno fácilmente.
+
+**Siguiente:**
+- **Opción B — repositorio eficiente:** en vez de "cargar todo / reemplazar todo", funciones que inserten UNA reserva,
+  borren por `id` y filtren por fechas en la propia BBDD.
+- **Bug destapado:** reservar una pista que no existe da **500** (la foreign key revienta). El dominio debería
+  comprobarlo antes y responder **404**.
 
 **Ideas para después:**
 - «Mis reservas»: el socio, identificado, ve su listado (pista + fecha/hora) y elige cuál cancelar → depende de
