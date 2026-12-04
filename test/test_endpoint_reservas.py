@@ -13,6 +13,8 @@ from interfaz.routers.pistas import get_ruta_pistas
 from dominio.modelos import Pista, Reserva
 #Usamos como tipo UUID
 from uuid import UUID, uuid4
+# os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
+import os
 
 # Crea el "navegador falso": un cliente que hace peticiones HTTP (POST, GET...) a nuestra app
 # directamente en memoria, sin arrancar el servidor con fastapi dev. Así los tests pueden
@@ -63,16 +65,14 @@ datos_reserva_solapa = {
     "fecha_inicio": "2026-10-12T18:30:00",
     "fecha_fin": "2026-10-12T21:00:00",
 }
-# Archivo de prueba: los tests escriben aquí, nunca en reservas.json
-RUTA_PRUEBA = "test_reservas.json"
+
+RUTA_PRUEBA_PISTA = os.environ["DATABASE_URL_TEST"]
+RUTA_PRUEBA = os.environ["DATABASE_URL_TEST"]
 
 # 'Cafetera de juguete': devuelve la ruta de prueba en vez de la real
 def get_ruta_test() -> str:
     # Devuelve la constante
-    return RUTA_PRUEBA
-
-# Archivo de prueba de PISTAS: los tests de disponibilidad leen las pistas del club de aquí, nunca de pistas.json
-RUTA_PRUEBA_PISTA = "test_pistas.json"
+    return os.environ["DATABASE_URL_TEST"]
 
 # Sustituta de get_ruta_pistas: con dependency_overrides, FastAPI entregará esta ruta de prueba en lugar de la real
 def get_ruta_test_pistas() -> str:
@@ -85,6 +85,8 @@ def test_reserva_libre_se_acepta() -> None:
     guardar_reserva([],RUTA_PRUEBA)
     # Preparar: cuando el endpoint pida get_ruta, FastAPI le dará get_ruta_test
     app.dependency_overrides[get_ruta] = get_ruta_test
+    # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
+    guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     # Ejecutar: POST con la reserva (como si fuera un socio desde la web)
     respuesta = cliente.post("/reserva",json = datos_reserva )
     # Comprobar: se aceptó
@@ -106,6 +108,8 @@ def test_reserva_limite() -> None:
     guardar_reserva([],RUTA_PRUEBA)
     # Preparar: usar la ruta de prueba
     app.dependency_overrides[get_ruta] = get_ruta_test
+    # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
+    guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     # Preparar: ocupar la franja de 18:00 a 19:30
     respuesta_previa = cliente.post("/reserva", json = datos_reserva)
     # Ejecutar: reserva que empieza a las 19:30
@@ -123,6 +127,8 @@ def test_reserva_solapa() -> None:
     guardar_reserva([],RUTA_PRUEBA)
     # Preparar: usar la ruta de prueba
     app.dependency_overrides[get_ruta] = get_ruta_test
+    # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
+    guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     # Preparar: ocupar la franja de 18:00 a 19:30
     respuesta_previa = cliente.post("/reserva", json = datos_reserva)
     # Ejecutar: reserva de 18:30 a 21:00 (se pisa con la anterior)
@@ -174,6 +180,8 @@ def test_cancelar_reserva_200() -> None:
     app.dependency_overrides[get_ruta] = get_ruta_test
     #1. Tenemos que dejar limpio el archivo de guardado
     guardar_reserva([],RUTA_PRUEBA)
+    # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
+    guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     #2. Guardamos una nueva reserva, en este caso usamos un post que convierte directamente los datos 
     #json en objeto reserva
     respuesta_creacion_reserva = cliente.post("/reserva", json= datos_reserva)
@@ -195,6 +203,8 @@ def test_cancelar_reserva_404() -> None:
     app.dependency_overrides[get_ruta] = get_ruta_test
     #1. Dejamos limpio el archivo
     guardar_reserva([],RUTA_PRUEBA)
+    # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
+    guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     #2. Creamos una reserva por POST: así el archivo NO está vacío y probamos "hay reservas, pero no ESA"
     respuesta_esperada = cliente.post("/reserva", json = datos_reserva)
     #3. comprobamos que la respuesta es 200

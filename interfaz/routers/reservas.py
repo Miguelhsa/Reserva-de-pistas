@@ -1,3 +1,5 @@
+# os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
+import os
 # BaseModel: la base de los moldes Pydantic (validan lo que entra y lo que sale por la web)
 from pydantic import BaseModel
 # datetime: tipo de las fechas en los moldes
@@ -13,13 +15,10 @@ from interfaz.routers.pistas import get_ruta_pistas, PistaOut
 #Usamos como tipo UUID
 from uuid import UUID
 
-# Archivo donde se guardan las reservas reales
-RUTA_RESERVAS = "reservas.json"
-
 # FUNCIÓN 'cafetera': entrega la ruta del archivo. El endpoint la pide con Depends; en los tests se sustituye por otra.
 def get_ruta() -> str:
     # Devuelve el valor de la constante (sin comillas = la variable, no el texto)
-    return RUTA_RESERVAS
+    return os.environ["DATABASE_URL"]
 
 # Crea el router: sus rutas empiezan por /reserva y salen agrupadas como 'Reservas' en /docs
 router = APIRouter(prefix="/reserva",tags=["Reservas"])

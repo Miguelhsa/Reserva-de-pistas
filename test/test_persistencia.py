@@ -2,11 +2,11 @@
 from persistencia.repositorio import guardar_pista, cargar_pista
 #importo el modelo de clase Pista
 from dominio.modelos import Pista
+# os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
+import os
 
-#creo la constante que es la ruta donde ser guardarán y cargaran las pistas de test
-RUTA_PRUEBA = "test_persistencia.json"
-
-
+# Dirección de la base de datos de tests (la nota DATABASE_URL_TEST de la mochila)
+RUTA_PRUEBA = os.environ["DATABASE_URL_TEST"]
 
 # test: las pistas que se guardan en disco vuelven iguales al cargarlas
 def test_pistas_guardadas_se_cargan_iguales() -> None:

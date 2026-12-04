@@ -172,12 +172,18 @@ vive en `README.md`; aquí va el "por dónde vamos".
     `reserva.pista.numero`, y en un 2º bucle los enlaces (reserva.id, usuario.id) DESPUÉS de insertar la reserva.
     Probada con ida y vuelta: `cargar_reserva(d) == [r]` → True. ⭐ LAS 4 FUNCIONES DEL REPOSITORIO EN POSTGRESQL.
     Remates: aparcar la guardar_reserva JSON (línea 16, sigue activa) y erratas de comentarios.
-  - SIGUIENTE: conectar la app y los tests. (1) La dirección real en `get_ruta`/`get_ruta_pistas` (interfaz) en lugar de
-    "reservas.json"/"pistas.json" — razonar con él dónde debe vivir (¿constante, variable de entorno/.env?). (2) Una BBDD
-    de tests (p. ej. `reservas_test`) para que los tests no toquen la real; `get_ruta_test*` devuelven su dirección.
-    (3) Reset de tests: `guardar_reserva([])` vacía reservas; `guardar_pista([])` YA NO VACÍA pistas (ON CONFLICT) →
-    decidir cómo resetear pistas en tests; y los POST de reservas necesitan que exista la pista (FK). (4) Ejecutar los 21
-    tests contra Postgres. Después: borrar código JSON aparcado, PR, y la opción B.
+  - CONECTAR LA APP Y LOS TESTS — EN CURSO (2026-12-02). Decidido por él: la dirección (lleva usuario/clave) vive en
+    VARIABLES DE ENTORNO. Hecho: `.env` (gitignored) con `DATABASE_URL=…/reservas` y `DATABASE_URL_TEST=…/reservas_test`;
+    `.env.example` (sin claves, sí se sube); `uv add python-dotenv`. Entendido: `load_dotenv()` copia el .env a
+    `os.environ` (variables de entorno del programa, como un dict) y va UNA vez en el punto de entrada (`interfaz/app.py`,
+    antes de importar los routers); se importa `from dotenv import load_dotenv`.
+  - SIGUIENTE: (1) `load_dotenv()` en app.py; (2) `get_ruta()` y `get_ruta_pistas()` → `return os.environ["DATABASE_URL"]`
+    (import os) y borrar RUTA_RESERVAS/RUTA_PISTAS — las dos devuelven ya la misma dirección (misma BBDD, tablas distintas);
+    no unificarlas aún (opción A). (3) Crear la BBDD `reservas_test` en el contenedor y aplicarle `esquema.sql`; los
+    `get_ruta_test*` de los tests devuelven `os.environ["DATABASE_URL_TEST"]` (los tests también necesitan load_dotenv).
+    (4) Reset de tests: `guardar_pista([])` ya NO vacía (ON CONFLICT) → decidir cómo vaciar pistas (orden: reservas antes);
+    los POST de reserva necesitan que exista la pista (FK). (5) Ejecutar los 21 tests contra Postgres. Luego: borrar código
+    JSON aparcado, PR, opción B.
   - Capacidades pendientes para después: modificar reserva (PUT /reserva/{id}), «consultar mis reservas», registrar usuario,
     aviso 24 h.
   - Ideas apuntadas: «consultar mis reservas» (siguiente capacidad tras cancelar; filtrar «las mías» de verdad requiere
@@ -504,7 +510,22 @@ vive en `README.md`; aquí va el "por dónde vamos".
   los usuarios no se borran; transacción = todo o nada (si falla a mitad no pierdes lo viejo); bucles anidados para llegar
   a los usuarios de cada reserva; el enlace va después de insertar la reserva (FK); sacar `pista.numero` para la celda.
   Atascos: borrados en orden inverso; sangría fuera del with; paso 5 fuera del bucle.
-- Dudas para la próxima: ninguna. Conectar la app y los tests a PostgreSQL.
+- 2026-12-02 (3): .env y variables de entorno. Aprendió: secretos fuera del código; mismo código, distinto .env por máquina;
+  `.env.example` para el equipo; `os.environ` como diccionario de variables del sistema; nombre de instalación
+  (python-dotenv) ≠ nombre de import (dotenv).
+- Dudas para la próxima: ninguna. Seguir con load_dotenv en app.py y get_ruta leyendo DATABASE_URL.
+- 2026-12-03: app y tests conectados a PostgreSQL → 23 passed. Hecho: `load_dotenv()` solo en app.py; `get_ruta()` y
+  `get_ruta_pistas()` devuelven `os.environ["DATABASE_URL"]`; BD `reservas_test` (ya existía) + esquema; `conftest.py`
+  con `load_dotenv()` y fixture `@pytest.fixture(autouse=True)` que hace `TRUNCATE` de las 4 tablas antes de cada test;
+  constantes de test = `os.environ["DATABASE_URL_TEST"]`; los tests que hacen POST /reserva crean antes `Pista(1)` (FK).
+  Aprendió: variables de entorno como "mochila" del programa; leer la mochila funciona si ya está llena en ese momento
+  (routers: dentro de la función; tests: conftest corre antes); constante (llamadas directas) vs función (Depends);
+  conftest.py y fixtures; TRUNCATE vs DELETE vs DROP; test que dependía de datos sobrantes (409) y de una FK sin preparar.
+  Atascos: borró las constantes en vez de cambiar su valor; necesitó ayuda directa con la línea guardar_pista en 5 tests.
+- Siguiente: retoques de comentarios en conftest (decorador pegado al def; "vacía las tablas"); quitar los
+  `guardar_reserva([])`/`guardar_pista([])` de los tests (ya los cubre el fixture); borrar el JSON aparcado en
+  repositorio.py y los .json sobrantes; commit (+ .env.example, NUNCA .env) y PR de feature/postgres.
+- Bug destapado (para después): reservar una pista que no existe da 500 (FK) → el dominio debería validarlo (404).
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 

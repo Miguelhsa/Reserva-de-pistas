@@ -1,3 +1,5 @@
+# os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
+import os
 # BaseModel: la base de los moldes Pydantic (validan lo que entra y lo que sale por la web)
 from pydantic import BaseModel
 # APIRouter (agrupa endpoints), HTTPException (responder con un código de error), Depends (pedirle algo a FastAPI)
@@ -7,14 +9,11 @@ from dominio.modelos import Pista
 # El orquestador, al que el endpoint le pasa la pista
 from interfaz.orquestador import dar_de_alta_pista
 
-#Archivo donde se van a guardar las pistas
-RUTA_PISTAS = "pistas.json"
-
 #Funcion que entrega la ruta del archivo. El endpoint la pide con Depends;
 #En los test la sustituimos por otra para cambiar el archivo donde escribimos test o produccion
 def get_ruta_pistas() -> str:
     #devuelve la ruta del archivo de pistas de producción
-    return RUTA_PISTAS
+    return os.environ["DATABASE_URL"]
 
 #creamos el router: sus rutas empiezan por /pista y salen agrupadas como 'Pistas' en docs
 router = APIRouter(prefix="/pista",tags=["Pistas"])
