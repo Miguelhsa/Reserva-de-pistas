@@ -20,5 +20,3 @@ def test_pistas_guardadas_se_cargan_iguales() -> None:
     #compruebo que lo que ha guardado es igual a lo que le he pasado en el anterior paso
     #assert, si no se cumple error
     assert pistas_originales == cargar_pista(RUTA_PRUEBA)
-    #limpio los datos 
-    guardar_pista([],RUTA_PRUEBA)

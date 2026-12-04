@@ -5,7 +5,7 @@ from interfaz.app import app
 # La 'cafetera' real de la ruta, para poder sustituirla en los tests
 from interfaz.routers.reservas import get_ruta
 # Para PREPARAR los archivos de prueba antes de cada test: vaciarlos ([]) o rellenarlos con pistas/reservas de ejemplo
-from persistencia.repositorio import guardar_reserva,guardar_pista
+from persistencia.repositorio import guardar_pista
 # La ruta real de PISTAS (producción): la importo para poder decirle a FastAPI que la sustituya en los tests
 from interfaz.routers.pistas import get_ruta_pistas
 # Clase Pista del dominio: guardar_pista necesita objetos Pista para preparar el club de prueba
@@ -67,7 +67,6 @@ datos_reserva_solapa = {
 }
 
 RUTA_PRUEBA_PISTA = os.environ["DATABASE_URL_TEST"]
-RUTA_PRUEBA = os.environ["DATABASE_URL_TEST"]
 
 # 'Cafetera de juguete': devuelve la ruta de prueba en vez de la real
 def get_ruta_test() -> str:
@@ -81,8 +80,6 @@ def get_ruta_test_pistas() -> str:
 
 # TEST: una reserva libre se acepta (200) y la respuesta no lleva id ni rol
 def test_reserva_libre_se_acepta() -> None:
-    # Preparar: archivo de prueba vacío
-    guardar_reserva([],RUTA_PRUEBA)
     # Preparar: cuando el endpoint pida get_ruta, FastAPI le dará get_ruta_test
     app.dependency_overrides[get_ruta] = get_ruta_test
     # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
@@ -103,9 +100,6 @@ def test_reserva_libre_se_acepta() -> None:
 
 # TEST: una reserva pegada a otra (empieza cuando acaba la anterior) se acepta
 def test_reserva_limite() -> None:
-    #creo otra reserva que este al limite de solapar
-    # Preparar: archivo de prueba vacío
-    guardar_reserva([],RUTA_PRUEBA)
     # Preparar: usar la ruta de prueba
     app.dependency_overrides[get_ruta] = get_ruta_test
     # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
@@ -123,8 +117,6 @@ def test_reserva_limite() -> None:
 
 # TEST: una reserva que se pisa con otra se rechaza (409)
 def test_reserva_solapa() -> None:
-    # Preparar: archivo de prueba vacío
-    guardar_reserva([],RUTA_PRUEBA)
     # Preparar: usar la ruta de prueba
     app.dependency_overrides[get_ruta] = get_ruta_test
     # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
@@ -144,8 +136,6 @@ def test_reserva_solapa() -> None:
 
 #Test: consulta de las pistas disponibles cuando un posible usuario quiere reservar una fecha de inicio y fin
 def test_consulta_disponibilidad_pistas() -> None:
-    #dejo limpio el archivo test_reservas
-    guardar_reserva([],RUTA_PRUEBA)
     #Guardo varias pistas en el archivo de test
     guardar_pista([Pista(1),Pista(2)],RUTA_PRUEBA_PISTA)
     #hago el cambio de archivo sobre el que hago el test con dependency_overrides
@@ -178,8 +168,6 @@ def test_cancelar_reserva_200() -> None:
     #Pasos: 
     #hago el cambio de archivo sobre el que hago el test con dependency_overrides
     app.dependency_overrides[get_ruta] = get_ruta_test
-    #1. Tenemos que dejar limpio el archivo de guardado
-    guardar_reserva([],RUTA_PRUEBA)
     # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
     guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     #2. Guardamos una nueva reserva, en este caso usamos un post que convierte directamente los datos 
@@ -201,8 +189,6 @@ def test_cancelar_reserva_404() -> None:
     #Pasos:
     #hago el cambio de archivo sobre el que hago el test con dependency_overrides
     app.dependency_overrides[get_ruta] = get_ruta_test
-    #1. Dejamos limpio el archivo
-    guardar_reserva([],RUTA_PRUEBA)
     # Preparar: la pista 1 tiene que existir (la reserva apunta a ella con una foreign key)
     guardar_pista([Pista(1)],RUTA_PRUEBA_PISTA)
     #2. Creamos una reserva por POST: así el archivo NO está vacío y probamos "hay reservas, pero no ESA"
@@ -225,8 +211,6 @@ def test_cancelar_reserva_422() -> None:
     #Pasos:
     #1. hago el cambio de archivo sobre el que hago el test con dependency_overrides
     app.dependency_overrides[get_ruta] = get_ruta_test
-    #2. dejo el archivo de guardado limpio
-    guardar_reserva([],RUTA_PRUEBA)
     #un texto que NO tiene forma de UUID
     valor_incorrecto = "valor_incorrecto"
     #intentamos cancelar con ese valor en la ruta
