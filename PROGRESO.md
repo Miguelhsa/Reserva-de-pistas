@@ -526,6 +526,12 @@ vive en `README.md`; aquí va el "por dónde vamos".
   `guardar_reserva([])`/`guardar_pista([])` de los tests (ya los cubre el fixture); borrar el JSON aparcado en
   repositorio.py y los .json sobrantes; commit (+ .env.example, NUNCA .env) y PR de feature/postgres.
 - Bug destapado (para después): reservar una pista que no existe da 500 (FK) → el dominio debería validarlo (404).
+- 2026-12-04: limpieza y PR #19 fusionada → migración a PostgreSQL TERMINADA. Commit "en verde" antes de limpiar;
+  quitó vaciados redundantes de los tests, imports/constantes sin uso (truco del gris), el JSON aparcado de repositorio.py
+  (git ya guarda la historia) y los .json; README actualizado (cómo arrancar, decisiones de BBDD). Aprendió: `git add -A`
+  (todo: M/U/D; mirar `git status` antes por el .env), `push -u` (emparejar rama local con la remota).
+  Consejo: mensajes de commit que digan QUÉ cambió ("fin testeos" no lo dice).
+- Siguiente: opción B (repositorio eficiente) o el bug del 500 al reservar una pista inexistente.
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 
