@@ -114,6 +114,16 @@ footer{font-size:13px;color:var(--muted)}
     <span class="chip here">opción B: repositorio eficiente · siguiente</span>
   </div>
 
+  <div class="track" aria-label="Arreglo: reservar una pista inexistente">
+    <span class="lbl">Arreglo · pista inexistente (500 → 404):</span>
+    <span class="chip done">excepción propia PistaNoExiste ✓</span><span class="sep">→</span>
+    <span class="chip done">regla en crear_reserva + tests ✓</span><span class="sep">→</span>
+    <span class="chip done">orquestador carga pistas ✓</span><span class="sep">→</span>
+    <span class="chip done">router except → 404 ✓</span><span class="sep">→</span>
+    <span class="chip done">test endpoint ✓</span><span class="sep">→</span>
+    <span class="chip here">PR · estás aquí</span>
+  </div>
+
   <div class="track" aria-label="Progreso de la capacidad cancelar reserva">
     <span class="lbl">Cancelar reserva:</span>
     <span class="chip done">id UUID en Reserva ✓</span><span class="sep">→</span>

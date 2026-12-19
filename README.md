@@ -78,7 +78,8 @@ Atributos, ID, nombre, apellidos, rol
 4. App: `uv run fastapi dev interfaz/app.py` → `/docs`. Tests: `uv run pytest`.
 
 **Hecho (4 capacidades completas, cada una con todas sus capas y tests — todo en verde sobre PostgreSQL):**
-- **Reservar una franja** — `POST /reserva` → `reservar()` → `crear_reserva` (no solapar → 409). Devuelve `ReservaOut` con su `id`.
+- **Reservar una franja** — `POST /reserva` → `reservar()` → `crear_reserva`, que comprueba en orden: 1º la pista existe
+  (si no, excepción propia `PistaNoExiste` → **404**), 2º no se solapa (`ValueError` → **409**). Devuelve `ReservaOut` con su `id`.
 - **Dar de alta una pista** — `POST /pista` → `dar_de_alta_pista()` → `crear_pista` (número repetido → 409).
 - **Consultar disponibilidad** — `GET /reserva/disponibilidad?fecha_inicio=&fecha_fin=` → `consulta_pistas_libres` → `list[PistaOut]`.
 - **Cancelar una reserva** — `DELETE /reserva/{id}` → `cancelar_reserva_orquestador()` → `cancelar_reserva`
@@ -92,6 +93,8 @@ Decisiones de la base de datos:
   que apunta a lo apuntado (`reserva_usuarios` → `reservas`) e inserta al revés. Simple pero ineficiente → opción B.
 - `guardar_pista` = **"asegura que existen"** (`ON CONFLICT DO NOTHING`): no puede borrar pistas a las que apuntan reservas.
 - `cargar_reserva`: un JOIN de 3 tablas da una fila por jugador → se agrupan en un diccionario por `id` de reserva.
+- Errores de negocio con **excepciones propias** del dominio (`PistaNoExiste`): el dominio lanza, el router traduce
+  por el **tipo** (404/409). La foreign key queda como red de seguridad, no como regla.
 - SQL siempre con parámetros `%s` + tupla, nunca f-strings (evita inyección SQL).
 - Tests independientes: un fixture `autouse` vacía las tablas antes de cada test; cada test crea lo que necesita (p. ej. la
   pista antes de reservarla, por la foreign key).
@@ -124,8 +127,8 @@ de una celda impediría buscar «las reservas de Miguel», que la BBDD vigile qu
 **Siguiente:**
 - **Opción B — repositorio eficiente:** en vez de "cargar todo / reemplazar todo", funciones que inserten UNA reserva,
   borren por `id` y filtren por fechas en la propia BBDD.
-- **Bug destapado:** reservar una pista que no existe da **500** (la foreign key revienta). El dominio debería
-  comprobarlo antes y responder **404**.
+- **Capa de aplicación:** sacar `orquestador.py` de `interfaz/` a su propia carpeta (casos de uso). Es un refactor:
+  cambia la estructura, no el comportamiento.
 
 **Ideas para después:**
 - «Mis reservas»: el socio, identificado, ve su listado (pista + fecha/hora) y elige cuál cancelar → depende de
