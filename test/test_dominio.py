@@ -1,5 +1,5 @@
 # Clases y funciones del dominio que se van a probar
-from dominio.modelos import Pista, Usuario, Reserva, crear_reserva, crear_pista, consulta_pistas_libres,cancelar_reserva
+from dominio.modelos import Pista, Usuario, Reserva, crear_reserva, crear_pista, consulta_pistas_libres,cancelar_reserva,PistaNoExiste
 # Para crear las fechas de las reservas de prueba
 from datetime import datetime
 # pytest: para pytest.raises (comprobar que algo lanza un error)
@@ -13,6 +13,7 @@ from uuid import UUID,uuid4
 
 # Datos de prueba: una pista y dos usuarios
 pista_1 = Pista(1)
+pista_2 = Pista(2)
 usuario_1 = Usuario(1,"Miguel","Hidalgo","usuario")
 usuario_2 = Usuario(2,"Carlos","Hidalgo","usuario")
 
@@ -39,7 +40,7 @@ def test_crear_reserva() -> None:
     # Lo de dentro de este bloque TIENE que lanzar ValueError; si no lo lanza, el test falla
     with pytest.raises(ValueError):
         # reserva_3 choca con reserva_2 (de 21:00 a 21:30)
-        crear_reserva(reserva_3,[reserva_1,reserva_2])
+        crear_reserva(reserva_3,[reserva_1,reserva_2],[pista_1,pista_2])
 
 # TEST: una pista con número nuevo se añade a la lista
 def test_crear_pista() -> None:
@@ -155,3 +156,22 @@ def test_cancelar_reserva_no_hay_reserva_a_eliminar () -> None:
         cancelar_reserva(id_inexistente,existentes)
     #compruebo que hay dos elementos en la lista
     assert len(existentes) == 2
+
+#test: pista no existe al intentar crear una reserva
+def test_crear_reserva_pista_no_existe() -> None:
+    #pasos:
+    #Creo los ejemplos 
+    # Preparar: dos reservas del sábado 14 a las 18:00, una en cada pista (cada una nace con su propio id)
+    reserva_pista_1 = Reserva(Pista(1), [], datetime(2026, 11, 14, 18, 0), datetime(2026, 11, 14, 19, 30))
+    reserva_pista_2 = Reserva(Pista(2), [], datetime(2026, 11, 14, 18, 0), datetime(2026, 11, 14, 19, 30))
+    # La lista de reservas existentes, como la tendría el orquestador después de cargarlas
+    existentes = [reserva_pista_1, reserva_pista_2]
+    # Las pistas que existen en el club: la 7 NO está
+    pistas = [Pista(1),Pista(3)]
+    # La reserva que se intenta crear, en la pista 7 (que no existe)
+    reserva_pista_7 = Reserva(Pista(7), [], datetime(2026, 11, 14, 18, 0), datetime(2026, 11, 14, 19, 30))
+    # pytest.raises(PistaNoExiste): lo de dentro TIENE que lanzar PistaNoExiste.
+    # Si no lanza nada, o lanza otro tipo de error (ValueError, TypeError…), el test FALLA.
+    with pytest.raises(PistaNoExiste):
+        # Ejecutar: la regla de negocio debe negarse antes de mirar solapamientos
+        crear_reserva(reserva_pista_7,existentes,pistas)

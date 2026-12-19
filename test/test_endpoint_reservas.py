@@ -10,7 +10,7 @@ from persistencia.repositorio import guardar_pista
 from interfaz.routers.pistas import get_ruta_pistas
 # Clase Pista del dominio: guardar_pista necesita objetos Pista para preparar el club de prueba
 # (al endpoint se le habla en JSON/URL; Pista solo se usa para montar el escenario)
-from dominio.modelos import Pista, Reserva
+from dominio.modelos import Pista, Reserva, crear_reserva, PistaNoExiste
 #Usamos como tipo UUID
 from uuid import UUID, uuid4
 # os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
@@ -65,6 +65,32 @@ datos_reserva_solapa = {
     "fecha_inicio": "2026-10-12T18:30:00",
     "fecha_fin": "2026-10-12T21:00:00",
 }
+
+# Reserva que se pisa con la primera (de 18:30 a 21:00)
+reserva_pista_no_existe = {
+    "pista": 7,
+    "usuarios": [
+        {"id": 1, "nombre": "Miguel", "apellidos": "Hidalgo", "rol": "socio"},
+        {"id": 2, "nombre": "Carlos", "apellidos": "Hidalgo", "rol": "socio"}
+    ],
+    "fecha_inicio": "2026-10-12T18:30:00",
+    "fecha_fin": "2026-10-12T21:00:00",
+}
+
+# Reserva en la pista 7, que NO existe en el club (el test no la crea) -> el router debe responder 404
+datos_reserva_pista_inexistente = {
+    "pista": 7,
+    "usuarios": [
+        {"id": 1, "nombre": "Miguel", "apellidos": "Hidalgo", "rol": "socio"},
+        {"id": 2, "nombre": "Carlos", "apellidos": "Hidalgo", "rol": "socio"}
+    ],
+    "fecha_inicio": "2026-10-12T18:00:00",
+    "fecha_fin": "2026-10-12T19:30:00",
+}
+
+#creo un par de pistas ya que necesitamos comprobar si las pistas existen 
+pista_1 = Pista(1)
+pista_2 = Pista(2)
 
 RUTA_PRUEBA_PISTA = os.environ["DATABASE_URL_TEST"]
 
@@ -219,3 +245,19 @@ def test_cancelar_reserva_422() -> None:
     assert respuesta_esperada.status_code == 422
     #Limpiar: quitamos el aviso a FastAPI para no afectar a otros tests
     app.dependency_overrides.clear()
+
+#TEST: intentamos hacer una reserva para una pista que no existe
+def test_reserva_pista_no_existe_404() -> None:
+    #pasos:
+    #1. hago el cambio sobre el archivo sobre el que se va a hacer el test con dependecy_overides
+    app.dependency_overrides[get_ruta] = get_ruta_test
+    #le pasamos a router la reserva mala
+    respuesta = cliente.post("/reserva", json = datos_reserva_pista_inexistente)
+    #la respuesta tiene que tener un codigo 404
+    assert respuesta.status_code == 404
+    #el texto que devuelve la respuesta esperada es 
+    assert respuesta.json() == {'detail':'Pista no existente'}
+    #quito el overrides
+    app.dependency_overrides.clear()
+
+

@@ -7,7 +7,7 @@ from datetime import datetime
 # APIRouter (agrupa endpoints), HTTPException (responder con un código de error), Depends (pedirle algo a FastAPI)
 from fastapi import APIRouter, HTTPException, Depends
 # Clases del dominio, para traducir lo que entra a objetos de la cocina
-from dominio.modelos import Pista, Usuario, Reserva
+from dominio.modelos import Pista, Usuario, Reserva, PistaNoExiste
 # El orquestador, al que el endpoint le pasa la reserva, consulta_disponibilidad
 from interfaz.orquestador import reservar, consulta_disponibilidad, cancelar_reserva_orquestador
 #Importamos Pistaout que será lo que entregaremos en el endpoint y get_ruta_pistas
@@ -86,7 +86,9 @@ def solicitar_reserva(nueva_reserva: ReservaIn, ruta: str = Depends(get_ruta)) -
     # 4. Intenta reservar: el orquestador carga, el dominio decide y se guarda
     try:
         reservar(reserva_nueva_guardar,ruta)
-
+    # Si el dominio dice que la pista no existe (PistaNoExiste)...
+    except PistaNoExiste:
+        raise HTTPException(status_code=404, detail="Pista no existente")
     # Si el dominio dice que choca (ValueError)...
     except ValueError:
         # ...lo traduce al idioma web: un 409 con un mensaje para el cliente

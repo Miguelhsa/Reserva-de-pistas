@@ -10,14 +10,14 @@ from uuid import UUID
 
 # FUNCIÓN (orquestador): coordina el flujo de reservar: cargar -> decidir -> guardar. Ella no decide ni guarda nada.
 def reservar(nueva: Reserva, ruta: str) -> None:
-#cargar la lista del archivo (guárdala en una variable),
-#crear_reserva pasándole esa lista (decide: añade o lanza error),
-#guardar esa lista ya actualizada
+#Pasos: cargar pistas y reservas de la BBDD -> crear_reserva decide (añade o lanza error) -> guardar las reservas
+    #cargo todas las pistas ya que las necesito para crear la reserva
+    lista_pistas = cargar_pista(ruta)
     #cargo todas las reservas y la guardo en una variable
     lista_reservas = cargar_reserva(ruta)
-    #con esa lista compruebo que no coincide con ninguna ya creada 
-    #solo compruebo, si se solapa da error, sino añade la reserva a la lista que esta en memoria
-    crear_reserva(nueva,lista_reservas)
+    #el dominio decide: 1º que la pista exista (si no, PistaNoExiste -> 404), 2º que no se solape (si no, ValueError -> 409)
+    #si pasa las dos, añade la reserva a lista_reservas (la lista que está en memoria)
+    crear_reserva(nueva,lista_reservas,lista_pistas)
     #Si la ha guardado, la lista ahora tiene añadida esa nueva reserva
     guardar_reserva(lista_reservas,ruta)
 

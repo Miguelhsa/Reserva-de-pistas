@@ -7,6 +7,7 @@ from datetime import datetime
 #Queremos generar ID aleatorios y necesitamos la biblioteca 
 from uuid import UUID, uuid4
 
+
 # CLASE Pista: una pista del club. La distingue su número.
 @dataclass
 class Pista:
@@ -59,12 +60,26 @@ def choca_con_existentes(nueva: Reserva, existentes: list[Reserva]) -> bool:
     # Solo si ha mirado TODAS sin encontrar choque responde False (por eso va fuera del for)
     return False 
 
+# EXCEPCIÓN PROPIA del dominio: avisa de que la pista pedida no existe en el club.
+# La lanza crear_reserva; la atrapa el router (solicitar_reserva) y la traduce a un 404.
+class PistaNoExiste(Exception):
+    pass
+
+
 # FUNCIÓN (regla de negocio): crea la reserva si no choca. Recibe la nueva y la lista de las existentes.
-def crear_reserva(nueva: Reserva, existentes: list[Reserva]) -> Reserva:
+def crear_reserva(nueva: Reserva, existentes: list[Reserva], pistas: list[Pista]) -> Reserva:
+    
+    #creo una nueva condicion, si la pista de la reserva que quiero crear no esta en el listado de pistas
+    # No esta = True salta el raise
+    #ejecutamos primero esta ya que si no hay pista directamente no ejecutamos mas
+    if nueva.pista not in pistas:
+        raise PistaNoExiste(f"La pista {nueva.pista.numero} no existe")
     # Si choca con alguna existente...
-    if choca_con_existentes(nueva,existentes):
+    elif choca_con_existentes(nueva,existentes):
         # ...se niega lanzando un error (la interfaz lo convertirá en un 409)
         raise ValueError("reserva solapada")
+
+    
     # Si no choca:
     else:
         # la añade a la lista (es la MISMA lista que tiene el orquestador, por eso él también la ve)
