@@ -22,6 +22,12 @@ El sistema tiene varias responsabilidades:
 - Hace: muestra y recibe datos
 - Prohibido: realizar calculos ni validaciones
 
+### Aplicación (casos de uso)
+- Hace: coordinar cada caso de uso (reservar, dar de alta una pista, consultar disponibilidad, cancelar): carga los
+  datos de la persistencia, se los pasa al dominio para que decida y guarda el resultado.
+- Prohibido: decidir reglas del negocio (eso es del dominio) y saber de HTTP (eso es de la interfaz).
+- Por qué es una capa propia: cualquier otra puerta (un bot, una app de terminal) llamaría a los mismos casos de uso.
+
 ### Dominio
 - Hace: crear usuario, pista. cuando alguien quiere reservar una franja, mira si esa franja ya está ocupada; si lo está, NO deja reservar.
 - Prohibido: comunicar con la bbdd, mostrar datos a usuario
@@ -31,7 +37,13 @@ El sistema tiene varias responsabilidades:
 - Prohibido: hacer calculos, validaciones ni autenticaciones
 
 ### Flechas (dirección de dependencias)
-- interfaz -> Dominio <- persistencia
+```
+interfaz  →  aplicacion  →  dominio
+                  ↓            ↑
+             persistencia  ────┘
+```
+Todas acaban en el dominio. La interfaz también importa del dominio sus moldes (`Reserva`, `Pista`) y excepciones
+(`PistaNoExiste`), pero ya no toca la persistencia: todo acceso a datos pasa por la aplicación.
 
 ## 4. Carpetas
 ```
@@ -42,10 +54,11 @@ reservas-pistas/
 ├── persistencia/
 │   ├── repositorio.py    # guardar/cargar reservas y pistas en PostgreSQL (psycopg, SQL con parámetros %s)
 │   └── esquema.sql       # las 4 tablas (CREATE TABLE IF NOT EXISTS → se puede ejecutar las veces que quieras)
+├── aplicacion/
+│   └── orquestador.py    # casos de uso: coordina cada flujo (no decide ni habla HTTP): reservar,
+│                         #   dar_de_alta_pista, consulta_disponibilidad, cancelar_reserva_orquestador
 ├── interfaz/
 │   ├── app.py            # carga el .env (load_dotenv), crea la app y enchufa los routers
-│   ├── orquestador.py    # coordina cada flujo (no decide ni toca la BBDD directamente): reservar,
-│   │                     #   dar_de_alta_pista, consulta_disponibilidad, cancelar_reserva_orquestador
 │   └── routers/
 │       ├── reservas.py   # POST /reserva, GET /reserva/disponibilidad, DELETE /reserva/{id}
 │       └── pistas.py     # POST /pista
@@ -127,8 +140,6 @@ de una celda impediría buscar «las reservas de Miguel», que la BBDD vigile qu
 **Siguiente:**
 - **Opción B — repositorio eficiente:** en vez de "cargar todo / reemplazar todo", funciones que inserten UNA reserva,
   borren por `id` y filtren por fechas en la propia BBDD.
-- **Capa de aplicación:** sacar `orquestador.py` de `interfaz/` a su propia carpeta (casos de uso). Es un refactor:
-  cambia la estructura, no el comportamiento.
 
 **Ideas para después:**
 - «Mis reservas»: el socio, identificado, ve su listado (pista + fecha/hora) y elige cuál cancelar → depende de

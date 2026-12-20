@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa de Reservas de Pista</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,25 +98,22 @@ button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 footer{font-size:13px;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){.node rect{transition:none}}
 </style>
-
+</head>
+<body>
 <div class="wrap">
   <header>
     <div class="eyebrow">reservas-pistas · mapa vivo</div>
     <h1>Cómo viaja un dato por tu backend de pádel</h1>
-    <p>Tres capas: <b>interfaz → dominio ← persistencia</b>. Elige un flujo y avanza paso a paso: la pelota amarilla es el dato, y en cada paso verás qué forma tiene y por qué está en esa capa.</p>
+    <p>Cuatro capas: <b>interfaz → aplicación → dominio ← persistencia</b>. Elige un flujo y avanza paso a paso: la pelota amarilla es el dato, y en cada paso verás qué forma tiene y por qué está en esa capa.</p>
   </header>
 
-  <div class="track" aria-label="Progreso del cambio a base de datos PostgreSQL">
-    <span class="lbl">Base de datos PostgreSQL (JSON → Postgres, solo persistencia):</span>
-    <span class="chip done">diseño de tablas ✓</span><span class="sep">→</span>
-    <span class="chip done">Docker + psycopg + esquema.sql ✓</span><span class="sep">→</span>
-    <span class="chip done">cargar_pista ✓</span><span class="sep">→</span>
-    <span class="chip done">guardar_pista ✓ (ON CONFLICT DO NOTHING)</span><span class="sep">→</span>
-    <span class="chip done">cargar_reserva ✓ (JOIN + dict por id)</span><span class="sep">→</span>
-    <span class="chip done">guardar_reserva ✓ (transacción)</span><span class="sep">→</span>
-    <span class="chip done">app y tests en Postgres ✓ (.env + conftest + fixture)</span><span class="sep">→</span>
-    <span class="chip done">limpieza + PR #19 fusionada ✓</span><span class="sep">→</span>
-    <span class="chip here">opción B: repositorio eficiente · siguiente</span>
+  <div class="track" aria-label="Refactor: capa de aplicación">
+    <span class="lbl">Refactor · capa de aplicación (idea tuya):</span>
+    <span class="chip done">carpeta aplicacion/ + mover orquestador.py ✓</span><span class="sep">→</span>
+    <span class="chip done">imports de los dos routers ✓</span><span class="sep">→</span>
+    <span class="chip done">tests en verde ✓</span><span class="sep">→</span>
+    <span class="chip done">mapa con 4 capas ✓</span><span class="sep">→</span>
+    <span class="chip here">README + commit + PR · estás aquí</span>
   </div>
 
   <div class="track" aria-label="Arreglo: reservar una pista inexistente">
@@ -121,51 +123,40 @@ footer{font-size:13px;color:var(--muted)}
     <span class="chip done">orquestador carga pistas ✓</span><span class="sep">→</span>
     <span class="chip done">router except → 404 ✓</span><span class="sep">→</span>
     <span class="chip done">test endpoint ✓</span><span class="sep">→</span>
-    <span class="chip here">PR · estás aquí</span>
+    <span class="chip done">PR #20 + #21 fusionadas ✓</span>
   </div>
 
-  <div class="track" aria-label="Progreso de la capacidad cancelar reserva">
-    <span class="lbl">Cancelar reserva:</span>
-    <span class="chip done">id UUID en Reserva ✓</span><span class="sep">→</span>
-    <span class="chip done">persistencia del id ✓</span><span class="sep">→</span>
-    <span class="chip done">regla + 2 tests ✓</span><span class="sep">→</span>
-    <span class="chip done">orquestador ✓</span><span class="sep">→</span>
-    <span class="chip done">ReservaOut con id + DELETE /reserva/{id} ✓</span><span class="sep">→</span>
-    <span class="chip done">tests endpoint ✓</span><span class="sep">→</span>
-    <span class="chip done">COMPLETA ✓</span>
+  <div class="track" aria-label="Progreso del cambio a base de datos PostgreSQL">
+    <span class="lbl">Base de datos PostgreSQL:</span>
+    <span class="chip done">tablas + Docker + esquema.sql ✓</span><span class="sep">→</span>
+    <span class="chip done">las 4 funciones del repositorio ✓</span><span class="sep">→</span>
+    <span class="chip done">app y tests en Postgres ✓ (.env + fixture)</span><span class="sep">→</span>
+    <span class="chip done">PR #19 fusionada ✓</span><span class="sep">→</span>
+    <span class="chip">opción B: repositorio eficiente</span>
   </div>
 
-  <div class="track" aria-label="Progreso de la capacidad consultar disponibilidad">
-    <span class="lbl">Consultar disponibilidad:</span>
-    <span class="chip done">regla en dominio ✓</span><span class="sep">→</span>
-    <span class="chip done">tests dominio ✓</span><span class="sep">→</span>
-    <span class="chip done">orquestador ✓</span><span class="sep">→</span>
-    <span class="chip done">GET /reserva/disponibilidad ✓</span><span class="sep">→</span>
-    <span class="chip done">tests endpoint ✓</span><span class="sep">→</span>
-    <span class="chip done">COMPLETA ✓</span>
-  </div>
-
-  <div class="track" aria-label="Progreso de la capacidad alta de pista">
-    <span class="lbl">Alta de pista:</span>
-    <span class="chip done">dominio ✓</span><span class="sep">→</span>
-    <span class="chip done">persistencia ✓</span><span class="sep">→</span>
-    <span class="chip done">test persistencia ✓</span><span class="sep">→</span>
-    <span class="chip done">orquestador ✓ (sin probar)</span><span class="sep">→</span>
-    <span class="chip done">router /pista ✓ (probado a mano)</span><span class="sep">→</span>
-    <span class="chip done">tests endpoint ✓</span><span class="sep">→</span>
-    <span class="chip done">alta de pista COMPLETA ✓</span>
+  <div class="track" aria-label="Capacidades">
+    <span class="lbl">Capacidades:</span>
+    <span class="chip done">reservar ✓</span>
+    <span class="chip done">alta de pista ✓</span>
+    <span class="chip done">consultar disponibilidad ✓</span>
+    <span class="chip done">cancelar ✓</span>
+    <span class="chip">modificar reserva</span>
+    <span class="chip">mis reservas</span>
+    <span class="chip">registrar usuarios</span>
   </div>
 
   <div class="modes" role="group" aria-label="Vista">
-    <button id="m-ok" data-mode="ok" aria-pressed="true">Reservar · franja libre</button>
-    <button id="m-409" data-mode="choca">Reservar · franja ocupada</button>
-    <button id="m-pista" data-mode="pista">Alta de pista (en obra)</button>
-    <button id="m-deps" data-mode="deps">Dependencias (imports)</button>
-    <button id="m-tests" data-mode="tests">¿Qué prueba cada test?</button>
+    <button data-mode="ok" aria-pressed="true">Reservar · libre (200)</button>
+    <button data-mode="choca" aria-pressed="false">Reservar · ocupada (409)</button>
+    <button data-mode="nopista" aria-pressed="false">Reservar · pista 7 (404)</button>
+    <button data-mode="pista" aria-pressed="false">Alta de pista</button>
+    <button data-mode="deps" aria-pressed="false">Dependencias (imports)</button>
+    <button data-mode="tests" aria-pressed="false">¿Qué prueba cada test?</button>
   </div>
 
   <div class="stage">
-    <div class="diagram"><svg id="svg" viewBox="0 0 1100 600" role="img" aria-label="Diagrama de capas del proyecto"></svg></div>
+    <div class="diagram"><svg id="svg" viewBox="0 0 1100 620" role="img" aria-label="Diagrama de las cuatro capas del proyecto"></svg></div>
     <aside class="panel" aria-live="polite">
       <div class="count" id="count"></div>
       <div class="layer" id="layer"></div>
@@ -184,129 +175,129 @@ footer{font-size:13px;color:var(--muted)}
 
   <div class="legend">
     <span><i class="sw"></i> existe y funciona</span>
-    <span><i class="sw p"></i> planificado, sin construir</span>
     <span><i class="sw b"></i> el dato que viaja</span>
   </div>
-  <footer>Construido a partir del código de la rama <code>feature/persistencia-pistas</code>. El README sigue siendo el mapa oficial; esto es su versión en movimiento. Última actualización: 2 dic 2026 (PostgreSQL: las 4 funciones del repositorio ya funcionan contra la base de datos; falta conectar la app y los tests).</footer>
+  <footer>Construido a partir del código de la rama <code>feature/capa-aplicacion</code>. El README sigue siendo el mapa oficial; esto es su versión en movimiento. Última actualización: 20 dic 2026 (el orquestador sale de interfaz/ a su propia capa, aplicacion/).</footer>
 </div>
 
 <script>
+{
 const NS="http://www.w3.org/2000/svg";
 const lanes=[
-  {x:10,w:150,t:"fuera",r:"quien llama"},
-  {x:175,w:300,t:"interfaz",r:"recibe, traduce, contesta"},
-  {x:490,w:250,t:"dominio",r:"reglas; no toca archivos"},
-  {x:755,w:190,t:"persistencia",r:"solo guarda y lee"},
-  {x:960,w:130,t:"disco",r:"archivos JSON"}
+  {x:10,w:110,t:"fuera",r:"quien llama"},
+  {x:128,w:212,t:"interfaz",r:"habla HTTP y traduce"},
+  {x:348,w:224,t:"aplicación",r:"coordina; no decide"},
+  {x:580,w:220,t:"dominio",r:"reglas del club"},
+  {x:808,w:170,t:"persistencia",r:"solo guarda y lee"},
+  {x:986,w:106,t:"BBDD",r:"Postgres en Docker"}
 ];
 const N={
-  cliente:{x:20,y:250,w:130,h:64,t:"Cliente",s:"/docs · Postman",k:"ext"},
-  app:{x:190,y:62,w:270,h:48,t:"app.py",s:"crea la app y enchufa routers"},
-  router:{x:190,y:122,w:270,h:70,t:"POST · GET /disponibilidad · DELETE /{id}",s:"routers/reservas.py · ReservaOut lleva id",s2:"DELETE: ValueError → 404 · id mal formado → 422"},
-  getruta:{x:190,y:202,w:270,h:40,t:"get_ruta()",s:"entrega la ruta vía Depends"},
-  routerPista:{x:190,y:252,w:270,h:48,t:"POST /pista",s:"routers/pistas.py · solicitar_crear_pista"},
-  orq:{x:200,y:360,w:250,h:56,t:"reservar()",s:"cargar → crear_reserva → guardar"},
-  orqPista:{x:200,y:428,w:250,h:56,t:"dar_de_alta_pista()",s:"cargar → crear_pista → guardar → return"},
-  orqLibres:{x:200,y:496,w:250,h:48,t:"consulta_disponibilidad()",s:"carga 2 → consulta_pistas_libres → return"},
-  orqCancelar:{x:200,y:552,w:250,h:30,t:"cancelar_reserva_orquestador()"},
-  modelos:{x:505,y:62,w:220,h:64,t:"modelos.py",s:"Pista · Usuario · Reserva",s2:"Reserva.id = UUID (lo genera el dominio)"},
-  cancelarRes:{x:505,y:418,w:220,h:44,t:"cancelar_reserva()",s:"por id: la quita o ValueError"},
-  crearRes:{x:505,y:190,w:220,h:78,t:"crear_reserva()",s:"choca_con_existentes()",s2:"→ se_solapa_con()"},
-  libres:{x:505,y:330,w:220,h:78,t:"consulta_pistas_libres()",s:"por cada pista: reserva hipotética",s2:"→ si NO choca_con_existentes, libre"},
-  crearPista:{x:505,y:470,w:220,h:72,t:"crear_pista()",s:"número repetido →",s2:"ValueError"},
-  cargarRes:{x:770,y:170,w:160,h:48,t:"cargar_reserva()",s:"JSON → objetos"},
-  guardarRes:{x:770,y:260,w:160,h:48,t:"guardar_reserva()",s:"objetos → JSON"},
-  cargarPista:{x:770,y:440,w:160,h:48,t:"cargar_pista()",s:"JSON → objetos"},
-  guardarPista:{x:770,y:520,w:160,h:48,t:"guardar_pista()",s:"objetos → JSON"},
-  jsonRes:{x:970,y:210,w:110,h:60,t:"reservas.json",s:"si no existe:",s2:"lista vacía",k:"disk"},
-  jsonPista:{x:970,y:475,w:110,h:60,t:"pistas.json",s:"si no existe:",s2:"lista vacía",k:"disk"}
+  cliente:{x:18,y:250,w:94,h:64,t:"Cliente",s:"/docs · tests",k:"ext"},
+  app:{x:136,y:62,w:196,h:48,t:"app.py",s:"load_dotenv + routers"},
+  router:{x:136,y:122,w:196,h:64,t:"routers/reservas.py",s:"POST · GET · DELETE",s2:"→ 200 · 404 · 409 · 422"},
+  getruta:{x:136,y:198,w:196,h:48,t:"get_ruta()",s:"os.environ[DATABASE_URL]"},
+  routerPista:{x:136,y:258,w:196,h:48,t:"routers/pistas.py",s:"POST /pista → 200 · 409"},
+  orq:{x:356,y:122,w:208,h:56,t:"reservar()",s:"carga 2 → decide → guarda"},
+  orqPista:{x:356,y:192,w:208,h:56,t:"dar_de_alta_pista()",s:"carga → decide → guarda"},
+  orqLibres:{x:356,y:262,w:208,h:56,t:"consulta_disponibilidad()",s:"carga 2 → decide → devuelve"},
+  orqCancelar:{x:356,y:332,w:208,h:56,t:"cancelar (orquestador)",s:"cancelar_reserva_orquestador()"},
+  modelos:{x:588,y:62,w:204,h:64,t:"modelos.py",s:"Pista · Usuario · Reserva",s2:"PistaNoExiste(Exception)"},
+  crearRes:{x:588,y:140,w:204,h:72,t:"crear_reserva()",s:"1º ¿existe la pista?",s2:"2º choca_con_existentes()"},
+  libres:{x:588,y:226,w:204,h:56,t:"consulta_pistas_libres()",s:"reserva hipotética por pista"},
+  cancelarRes:{x:588,y:296,w:204,h:48,t:"cancelar_reserva()",s:"por id, o ValueError"},
+  crearPista:{x:588,y:358,w:204,h:56,t:"crear_pista()",s:"número repetido → ValueError"},
+  cargarPista:{x:816,y:122,w:154,h:48,t:"cargar_pista()",s:"SELECT → list[Pista]"},
+  cargarRes:{x:816,y:184,w:154,h:48,t:"cargar_reserva()",s:"JOIN → agrupa por id"},
+  guardarRes:{x:816,y:246,w:154,h:48,t:"guardar_reserva()",s:"transacción"},
+  guardarPista:{x:816,y:308,w:154,h:48,t:"guardar_pista()",s:"ON CONFLICT"},
+  db:{x:994,y:122,w:90,h:234,t:"Postgres",s:"4 tablas",s2:"reservas_test",k:"disk"}
 };
-
-const W="interfaz",D="dominio",P="persistencia",F="fuera";
-const commonStart=[
+const W="interfaz",A="aplicación",D="dominio",P="persistencia";
+const startReservar=[
   {f:"cliente",to:"router",d:"JSON (texto)",L:W,title:"Llega la petición",text:"El cliente manda por HTTP un JSON con la pista, los usuarios y las dos fechas.",why:"Fuera de tu programa todo es texto: HTTP no sabe qué es un objeto de Python."},
-  {f:"router",to:"router",d:"ReservaIn",L:W,title:"Pydantic valida en el borde",text:"FastAPI convierte el JSON en un ReservaIn. Si falta un campo o un tipo no cuadra, responde 422 y la petición no pasa de aquí.",why:"Validar en la puerta evita que entre basura al dominio. Es el portero de la discoteca."},
-  {f:"router",to:"router",d:"Reserva (dataclass)",L:W,title:"Traducción: molde de entrada → dominio",text:"El router construye una Reserva del dominio con los datos de ReservaIn.",why:"Así el dominio no sabe que existe Pydantic ni FastAPI. Si mañana cambias de framework, el dominio no se toca."},
-  {f:"getruta",to:"router",d:"ruta: str",L:W,title:"Depends entrega la ruta del archivo",text:"El endpoint no lleva la ruta escrita dentro: se la pide a get_ruta() a través de Depends.",why:"En los tests, dependency_overrides cambia get_ruta por otra función y apunta a test_reservas.json. Así tus reservas reales nunca se ensucian."},
-  {f:"router",to:"orq",d:"Reserva + ruta",L:W,title:"El router delega en el orquestador",text:"Llama a reservar(nueva, ruta). El router no decide nada de negocio.",why:"Si cada endpoint coordinara sus pasos, repetirías el flujo en cada puerta (web, Telegram, Streamlit…). El orquestador lo hace una sola vez."},
-  {f:"orq",to:"cargarRes",d:"ruta",L:P,title:"Pide las reservas existentes",text:"El orquestador llama a cargar_reserva(ruta).",why:"Para saber si la nueva choca, primero hay que conocer las que ya existen."},
-  {f:"cargarRes",to:"jsonRes",d:"lee",L:P,title:"Lectura del disco",text:"Se abre reservas.json en modo lectura y json.load devuelve una lista de diccionarios.",why:"La persistencia es la única capa que toca archivos. Si mañana usas Postgres, solo cambia esta columna."},
-  {f:"jsonRes",to:"orq",d:"list[Reserva]",L:P,title:"De diccionarios a objetos",text:"cargar_reserva reconstruye cada Usuario, Pista y Reserva y convierte las fechas con datetime.fromisoformat. Devuelve list[Reserva].",why:"El dominio trabaja con objetos, no con diccionarios: necesita poder usar .fecha_inicio y se_solapa_con()."},
-  {f:"orq",to:"crearRes",d:"nueva + list[Reserva]",L:D,title:"El dominio aplica la regla",text:"crear_reserva(nueva, existentes) recorre la lista con choca_con_existentes, que pregunta a cada una se_solapa_con(nueva).",why:"La regla del negocio (no solapar franjas) vive en un solo sitio y no sabe de HTTP ni de archivos. Por eso se puede probar sola en test_dominio."}
+  {f:"router",to:"router",d:"ReservaIn",L:W,title:"Pydantic valida en el borde",text:"FastAPI convierte el JSON en un ReservaIn. Si falta un campo o un tipo no cuadra, responde 422 y la petición no pasa de aquí.",why:"Validar en la puerta evita que entre basura al dominio."},
+  {f:"router",to:"router",d:"Reserva (dataclass)",L:W,title:"Traducción: molde de entrada → dominio",text:"El router construye una Reserva del dominio con los datos de ReservaIn. El id (UUID) lo genera el propio dominio al crearla.",why:"Así el dominio no sabe que existe Pydantic ni FastAPI."},
+  {f:"getruta",to:"router",d:"dirección de la BBDD",L:W,title:"Depends entrega la dirección",text:"get_ruta() devuelve os.environ[\"DATABASE_URL\"], la nota que load_dotenv() metió en la mochila al arrancar.",why:"En los tests, dependency_overrides la cambia por DATABASE_URL_TEST: tus datos reales nunca se tocan."},
+  {f:"router",to:"orq",d:"Reserva + dirección",L:A,title:"La interfaz delega en la aplicación",text:"Dentro de un try, el router llama a reservar(nueva, ruta), que ahora vive en aplicacion/orquestador.py.",why:"El router solo habla HTTP. Coordinar el caso de uso es trabajo de la capa de aplicación: si mañana hubiera otra puerta (un bot, una app de terminal), llamaría al mismo reservar()."},
+  {f:"orq",to:"cargarPista",d:"dirección",L:P,title:"Pide las pistas del club",text:"El orquestador llama a cargar_pista(ruta).",why:"La regla necesita saber qué pistas existen, y el dominio no puede ir a buscarlas: no conoce la base de datos. La aplicación se las trae."},
+  {f:"cargarPista",to:"db",d:"SELECT numero",L:P,title:"Consulta a Postgres",text:"SELECT numero FROM pistas devuelve filas (tuplas) que se convierten en objetos Pista.",why:"Pistas y reservas viven en la misma base de datos, por eso vale la misma dirección."},
+  {f:"db",to:"orq",d:"list[Pista]",L:P,title:"Vuelven las pistas",text:"cargar_pista devuelve list[Pista].",why:"El dominio trabaja con objetos, no con filas de SQL."},
+  {f:"orq",to:"cargarRes",d:"dirección",L:P,title:"Pide las reservas existentes",text:"El orquestador llama a cargar_reserva(ruta).",why:"Para saber si la nueva choca, primero hay que conocer las que ya existen."},
+  {f:"cargarRes",to:"db",d:"SELECT … JOIN",L:P,title:"JOIN de tres tablas",text:"reservas + reserva_usuarios + usuarios: una fila por cada jugador inscrito.",why:"Una reserva con dos jugadores sale en dos filas; por eso se agrupan en un diccionario por id."},
+  {f:"db",to:"orq",d:"list[Reserva]",L:P,title:"Vuelven las reservas",text:"cargar_reserva agrupa las filas por id y devuelve list[Reserva], cada una con su lista de usuarios.",why:"La persistencia es la única que sabe de SQL. El resto del programa solo ve objetos."},
+  {f:"orq",to:"crearRes",d:"nueva + reservas + pistas",L:D,title:"El dominio decide",text:"crear_reserva(nueva, existentes, pistas) comprueba en orden: 1º que la pista exista, 2º que no se solape con ninguna.",why:"Cláusula de guarda: primero «¿tiene sentido?» (existe), luego la regla de negocio (está libre). Las reglas viven en un solo sitio y se prueban solas en test_dominio."}
 ];
-const flowOk=[...commonStart,
-  {f:"crearRes",to:"orq",d:"list[Reserva] + nueva",L:D,title:"No choca: se añade",text:"Ninguna se solapa, así que la nueva se añade a la lista (append) y la función devuelve.",why:"El dominio cambia la lista en memoria y nada más. No guarda: guardar es cosa de la persistencia."},
-  {f:"orq",to:"guardarRes",d:"list[Reserva]",L:P,title:"Se guarda la lista completa",text:"El orquestador pasa la lista actualizada a guardar_reserva(reservas, ruta).",why:"El orden importa: cargar → decidir → guardar. Si guardaras antes de decidir, podrías escribir una reserva que choca."},
-  {f:"guardarRes",to:"jsonRes",d:"JSON (texto)",L:P,title:"Escritura en disco",text:"asdict convierte cada Reserva en diccionario y json.dump reescribe el archivo entero; las fechas pasan a texto con default=str.",why:"JSON no entiende objetos ni datetime: hay que bajarlos a texto. Es el viaje inverso de cargar_reserva."},
-  {f:"orq",to:"router",d:"Reserva",L:W,title:"Vuelta a la puerta",text:"reservar() termina sin errores y el control vuelve al endpoint.",why:"El flujo de datos va y vuelve, pero las dependencias siguen apuntando hacia el dominio. No confundas flujo con dependencia."},
-  {f:"router",to:"cliente",d:"ReservaOut → 200",L:W,title:"Traducción de salida y respuesta",text:"El router convierte la Reserva en ReservaOut (sin id ni rol) y FastAPI responde 200 con ese JSON. response_model hace de contrato.",why:"El molde de salida decide qué se deja ver. Sin él, cualquier campo nuevo del dominio saldría a la calle sin querer."}
+const flowOk=[...startReservar,
+  {f:"crearRes",to:"orq",d:"list[Reserva] + nueva",L:D,title:"Pasa las dos: se añade",text:"La pista existe y no choca, así que la nueva se añade a la lista en memoria.",why:"El dominio cambia la lista y nada más. Guardar es cosa de la persistencia."},
+  {f:"orq",to:"guardarRes",d:"list[Reserva]",L:P,title:"Se guarda",text:"El orquestador pasa la lista actualizada a guardar_reserva(reservas, ruta).",why:"Cargar → decidir → guardar. Si guardaras antes de decidir, podrías escribir una reserva inválida."},
+  {f:"guardarRes",to:"db",d:"DELETE + INSERT",L:P,title:"Transacción: todo o nada",text:"Borra enlaces y reservas, asegura los usuarios e inserta reservas y enlaces, todo dentro de with psycopg.connect.",why:"Si algo falla a mitad, Postgres deshace todo: nunca quedas con la mitad guardada. (Reemplazar todo es ineficiente: es la opción B pendiente.)"},
+  {f:"orq",to:"router",d:"(sin errores)",L:A,title:"Vuelta a la puerta",text:"reservar() termina sin lanzar nada y el control vuelve al endpoint.",why:"El dato va y vuelve, pero las dependencias siguen apuntando hacia el dominio. Flujo ≠ dependencia."},
+  {f:"router",to:"cliente",d:"ReservaOut → 200",L:W,title:"Respuesta 200",text:"El router traduce la Reserva a ReservaOut (con id, sin rol) y FastAPI responde 200.",why:"El molde de salida decide qué se deja ver. El id sale porque el socio lo necesita para cancelar."}
 ];
-const flowBad=[...commonStart,
-  {f:"crearRes",to:"crearRes",d:"ValueError",L:D,err:true,title:"Choca: el dominio dice que no",text:"se_solapa_con da True con una existente, y crear_reserva lanza ValueError.",why:"El dominio no sabe qué es un 409: solo dice «esto rompe la regla». Cada puerta traduce ese «no» a su idioma."},
-  {f:"crearRes",to:"orq",d:"ValueError ↑",L:D,err:true,title:"La excepción sube",text:"reservar() no la captura: la excepción corta el flujo y sube hacia quien llamó.",why:"Como el error salta antes de guardar_reserva, el archivo no se toca. La reserva inválida nunca llega al disco."},
-  {f:"orq",to:"router",d:"ValueError ↑",L:W,err:true,title:"El router la atrapa",text:"En solicitar_reserva, el try/except ValueError la recoge.",why:"Traducir errores es trabajo de la interfaz: es la única capa que sabe que existe HTTP."},
-  {f:"router",to:"cliente",d:"409",L:W,err:true,title:"Respuesta 409 Conflict",text:"raise HTTPException(409, «Esa franja ya esta reservada»). El cliente recibe el código y el mensaje.",why:"409 significa «choca con el estado actual». Tu test test_reserva_solapa comprueba exactamente esto."}
+const flowBad=[...startReservar,
+  {f:"crearRes",to:"crearRes",d:"ValueError",L:D,err:true,title:"Choca: el dominio dice que no",text:"La pista existe, pero se_solapa_con da True con una reserva existente: raise ValueError(\"reserva solapada\").",why:"El dominio no sabe qué es un 409: solo dice «esto rompe la regla»."},
+  {f:"crearRes",to:"orq",d:"ValueError ↑",L:A,err:true,title:"La alarma sube",text:"reservar() no tiene try: la excepción corta el flujo y sube.",why:"Salta antes de guardar_reserva, así que la base de datos no se toca."},
+  {f:"orq",to:"router",d:"ValueError ↑",L:W,err:true,title:"El router la atrapa",text:"except PistaNoExiste no encaja; except ValueError sí.",why:"Los except se prueban en orden y gana el primero cuyo tipo encaje."},
+  {f:"router",to:"cliente",d:"409",L:W,err:true,title:"Respuesta 409 Conflict",text:"HTTPException(409, «Esa franja ya esta reservada»).",why:"409 = choca con el estado actual. Lo comprueba test_reserva_solapa."}
+];
+const flowNoPista=[...startReservar,
+  {f:"crearRes",to:"crearRes",d:"PistaNoExiste",L:D,err:true,title:"La pista 7 no está en la lista",text:"Primera comprobación: nueva.pista not in pistas → raise PistaNoExiste(\"La pista 7 no existe\"). Ni siquiera mira solapamientos.",why:"Es una excepción propia: un timbre distinto para cada problema, para que el router sepa qué responder sin leer el texto."},
+  {f:"crearRes",to:"orq",d:"PistaNoExiste ↑",L:A,err:true,title:"La alarma sube",text:"El orquestador la deja pasar, igual que con ValueError.",why:"Coordinar no es traducir errores: eso le toca a la interfaz."},
+  {f:"orq",to:"router",d:"PistaNoExiste ↑",L:W,err:true,title:"El router la reconoce por su tipo",text:"except PistaNoExiste (el primero) encaja y lanza HTTPException(404, «Pista no existente»).",why:"Antes de este arreglo nadie la comprobaba: la foreign key de Postgres reventaba y el cliente recibía un 500."},
+  {f:"router",to:"cliente",d:"404",L:W,err:true,title:"Respuesta 404 Not Found",text:"El cliente recibe un error claro: esa pista no existe.",why:"El dominio decide, la base de datos solo vigila. Lo comprueba test_reserva_pista_no_existe_404."}
 ];
 const flowPista=[
-  {f:"cliente",to:"routerPista",d:"JSON {numero}",L:W,title:"Petición de alta",text:"El administrador manda por HTTP un JSON con el número. Pydantic lo valida con PistaIn (numero: int); si llega texto, 422.",why:"Es la misma puerta que /reserva, pero con otro recurso y en su propio router, enchufado en app.py."},
-  {f:"routerPista",to:"orqPista",d:"Pista + RUTA_PISTAS",L:W,title:"Router → orquestador",text:"solicitar_crear_pista saca el número de dentro de PistaIn (nueva_pista.numero), construye la Pista del dominio y llama a dar_de_alta_pista dentro de un try.",why:"Mismo motivo que en reservas: el router no decide nada de negocio."},
-  {f:"orqPista",to:"cargarPista",d:"ruta",L:P,title:"Cargar las pistas existentes",text:"cargar_pista(ruta) lee el archivo y reconstruye cada Pista desde su número.",why:"Para comprobar si el número ya existe, primero hay que tener la lista."},
-  {f:"cargarPista",to:"jsonPista",d:"lee",L:P,title:"Lectura del disco",text:"json.load devuelve diccionarios {\"numero\": …}.",why:"Si pistas.json todavía no existe (la primera pista de tu vida), cargar_pista atrapa FileNotFoundError y devuelve una lista vacía con return: no es un problema, es «todavía no hay pistas». Lo decide la persistencia porque es la única que sabe que hay archivos."},
-  {f:"jsonPista",to:"orqPista",d:"list[Pista]",L:P,title:"Vuelven objetos Pista",text:"cargar_pista devuelve list[Pista].",why:"Esta ida y vuelta ya está protegida por test_pistas_guardadas_se_cargan_iguales, en test_persistencia.py."},
-  {f:"orqPista",to:"crearPista",d:"nueva + list[Pista]",L:D,title:"Regla: número único",text:"crear_pista compara .numero con cada existente. Si está libre, añade la pista con append fuera del bucle.",why:"Ya está probado en test_dominio (caso nuevo y caso repetido)."},
-  {f:"crearPista",to:"crearPista",d:"ValueError",L:D,err:true,title:"…o número repetido",text:"Si el número ya existe, lanza ValueError. La puerta lo traducirá a 409.",why:"Es el mismo patrón que en reservas: el dominio dice «no» y la interfaz elige el código HTTP."},
-  {f:"orqPista",to:"guardarPista",d:"list[Pista]",L:P,title:"Guardar la lista",text:"guardar_pista convierte cada Pista con asdict y reescribe el archivo.",why:"Cargar → decidir → guardar: el mismo orden que en reservar()."},
-  {f:"guardarPista",to:"jsonPista",d:"JSON (texto)",L:P,title:"Escritura en disco",text:"json.dump escribe la lista de diccionarios.",why:"Aquí no hace falta default=str: una Pista solo lleva un entero, y JSON ya entiende los números."},
-  {f:"orqPista",to:"routerPista",d:"Pista",L:W,title:"Vuelta y respuesta",text:"El router traduce la Pista a PistaOut (solo el número). Si hubo ValueError, el except lo convierte en HTTPException 409.",why:"raise pasa el problema a otro; la interfaz es la única que sabe traducirlo a un código HTTP."},
-  {f:"routerPista",to:"cliente",d:"200 / 409",L:W,title:"Fin del flujo",text:"El cliente recibe la pista creada o el conflicto.",why:"Cuando esto funcione, «consultar disponibilidad» ya tendrá la lista de pistas del club con la que trabajar."}
+  {f:"cliente",to:"routerPista",d:"JSON {numero}",L:W,title:"Petición de alta",text:"Llega un JSON con el número. PistaIn lo valida; si llega texto, 422.",why:"Otro recurso, otro router, enchufado en app.py."},
+  {f:"routerPista",to:"orqPista",d:"Pista + dirección",L:A,title:"Interfaz → aplicación",text:"solicitar_crear_pista construye la Pista del dominio y llama a dar_de_alta_pista dentro de un try. La dirección llega con Depends(get_ruta_pistas).",why:"Mismo patrón que en reservas: el router no decide nada de negocio."},
+  {f:"orqPista",to:"cargarPista",d:"dirección",L:P,title:"Cargar las pistas existentes",text:"cargar_pista(ruta) hace SELECT numero FROM pistas.",why:"Para saber si el número está repetido, primero hay que tener la lista."},
+  {f:"cargarPista",to:"db",d:"SELECT",L:P,title:"Consulta a Postgres",text:"Filas → objetos Pista.",why:"La ida y vuelta está protegida por test_persistencia."},
+  {f:"db",to:"orqPista",d:"list[Pista]",L:P,title:"Vuelven objetos Pista",text:"cargar_pista devuelve list[Pista].",why:"El dominio trabaja con objetos."},
+  {f:"orqPista",to:"crearPista",d:"nueva + list[Pista]",L:D,title:"Regla: número único",text:"crear_pista compara el número con cada existente; si está libre, la añade.",why:"Probado en test_dominio (caso nuevo y caso repetido)."},
+  {f:"crearPista",to:"crearPista",d:"ValueError",L:D,err:true,title:"…o número repetido",text:"Si ya existe, lanza ValueError. El router lo traducirá a 409.",why:"El dominio dice «no»; la interfaz elige el código HTTP."},
+  {f:"orqPista",to:"guardarPista",d:"list[Pista]",L:P,title:"Guardar",text:"guardar_pista inserta cada pista con ON CONFLICT DO NOTHING.",why:"No puede borrar pistas, porque las reservas apuntan a ellas (foreign key): su significado es «asegura que existen»."},
+  {f:"guardarPista",to:"db",d:"INSERT",L:P,title:"Escritura en Postgres",text:"La pista nueva queda en la tabla pistas.",why:"Desde ese momento, crear_reserva ya la encontrará en su lista."},
+  {f:"orqPista",to:"routerPista",d:"Pista",L:A,title:"Vuelta",text:"dar_de_alta_pista devuelve la pista creada.",why:"Si hubo ValueError, el except del router lo convierte en 409."},
+  {f:"routerPista",to:"cliente",d:"200 / 409",L:W,title:"Respuesta",text:"El cliente recibe PistaOut {numero} o el conflicto.",why:"Las pistas dadas de alta son las que aparecerán en «consultar disponibilidad»."}
 ];
-const depsStep=[{deps:true,L:"imports",title:"Quién importa a quién",text:"Las flechas negras son imports, no viajes de datos. La interfaz importa al dominio y a la persistencia; la persistencia importa al dominio para reconstruir objetos. El dominio no importa a nadie y nadie importa a la interfaz.",why:"Todas las flechas apuntan hacia el dominio, el centro estable. Por eso puedes cambiar FastAPI o JSON sin tocar las reglas del negocio. Ojo: tu README solo dibuja interfaz → dominio ← persistencia, pero el orquestador también importa a la persistencia. ¿Lo añadirías?"}];
+const depsStep=[{deps:true,L:"imports",title:"Quién importa a quién",text:"Las flechas negras son imports, no viajes de datos. La interfaz importa a la aplicación (para llamar a los casos de uso) y al dominio (para construir Reserva/Pista y reconocer PistaNoExiste). La aplicación importa al dominio y a la persistencia. La persistencia importa al dominio para reconstruir objetos. El dominio no importa a nadie.",why:"Todas las flechas acaban en el dominio, el centro estable. Y la interfaz ya no importa a la persistencia: todo acceso a datos pasa por la aplicación. Eso es lo que ha ganado este refactor."}];
 const testSteps=[
-  {hl:["modelos","crearRes","libres","cancelarRes","crearPista"],box:"test_dominio.py · 10 tests",L:"tests",title:"test_dominio.py",text:"Prueba solo las reglas: se_solapa_con (sí y no), crear_reserva, crear_pista (nuevo y repetido) y consulta_pistas_libres (pista reservada no sale, todo ocupado → ninguna, sin reservas → todas).",why:"Sin archivos ni HTTP. Son los tests más rápidos y los más fiables, porque el dominio no depende de nada.",st:"ok"},
-  {hl:["cliente","router","getruta","orq","crearRes","cargarRes","guardarRes","jsonRes"],box:"test_endpoint_reservas.py · 7 tests",L:"tests",title:"test_endpoint_reservas.py",text:"TestClient hace de cliente y recorre la cadena entera de /reserva: libre → 200, pegada → 200, solapa → 409. dependency_overrides cambia la ruta por test_reservas.json.",why:"Comprueba que todas las piezas encajan. Si falla, el fallo puede estar en cualquier capa: por eso conviene tener también tests por capa.",st:"ok"},
-  {hl:["cliente","routerPista","orqPista","crearPista","cargarPista","guardarPista","jsonPista"],box:"test_endpoint_pistas.py · 3 tests",L:"tests",title:"test_endpoint_pistas.py",text:"TestClient recorre la cadena entera de /pista: pista nueva → 200 + {numero}, número repetido → 409 (el propio test crea antes la pista), texto en vez de número → 422. dependency_overrides[get_ruta_pistas] = get_ruta_pistas_test desvía todo a test_pistas.json.",why:"Cada test monta su escenario (vacía el archivo y crea lo que necesita), así que pasan solos y en cualquier orden. También cubren el orquestador de pistas, que no tiene test propio.",st:"ok"},
-  {hl:["cargarPista","guardarPista","jsonPista"],box:"test_persistencia.py · 1 test",L:"tests",title:"test_persistencia.py",text:"test_pistas_guardadas_se_cargan_iguales: prepara pistas_originales (dos Pista), las guarda en test_persistencia.json, las carga y hace assert de que salen iguales. Al final deja el archivo vacío.",why:"Prueba solo la columna de persistencia, sin HTTP y sin reglas. Si mañana cambias JSON por Postgres, este test te dice al momento si la ida y vuelta sigue funcionando. Usa dos pistas para que un fallo que guarde solo una se note.",st:"ok"}
+  {hl:["modelos","crearRes","libres","cancelarRes","crearPista"],box:"test_dominio.py · 11 tests",L:"tests",title:"test_dominio.py",text:"Solo reglas: solapamiento (sí y no), crear_reserva (solapa → ValueError; pista 7 → PistaNoExiste), crear_pista (nueva y repetida), pistas libres (3 casos) y cancelar (existe y no existe).",why:"Sin base de datos ni HTTP: listas hechas a mano. Son los más rápidos porque el dominio no depende de nada.",st:"ok"},
+  {hl:["cargarPista","guardarPista","db"],box:"test_persistencia.py · 1 test",L:"tests",title:"test_persistencia.py",text:"Guarda dos pistas en reservas_test, las carga y comprueba con assert que salen iguales.",why:"Prueba solo la persistencia. Sobrevivió al cambio de JSON a Postgres sin cambiar el test: esa es la gracia de probar por la puerta y no por dentro.",st:"ok"},
+  {hl:["cliente","router","getruta","orq","orqLibres","orqCancelar","crearRes","libres","cancelarRes","cargarPista","cargarRes","guardarRes","guardarPista","db"],box:"test_endpoint_reservas.py · 8 tests",L:"tests",title:"test_endpoint_reservas.py",text:"TestClient recorre la cadena entera: libre → 200, pegada → 200, solapa → 409, pista 7 → 404, disponibilidad, cancelar → 200 / 404 / 422. Cada test crea antes la pista 1 (foreign key).",why:"Antes de cada test, el fixture de conftest.py vacía las 4 tablas con TRUNCATE: ningún test depende de lo que dejó otro.",st:"ok"},
+  {hl:["cliente","routerPista","orqPista","crearPista","cargarPista","guardarPista","db"],box:"test_endpoint_pistas.py · 3 tests",L:"tests",title:"test_endpoint_pistas.py",text:"Pista nueva → 200, número repetido → 409, texto en vez de número → 422.",why:"También cubren el orquestador de pistas, que no tiene test propio. Total del proyecto: 23 tests (25 con los 2 de practicas/).",st:"ok"}
 ];
-const FLOWS={ok:flowOk,choca:flowBad,pista:flowPista,deps:depsStep,tests:testSteps};
+const FLOWS={ok:flowOk,choca:flowBad,nopista:flowNoPista,pista:flowPista,deps:depsStep,tests:testSteps};
 
 const svg=document.getElementById("svg");
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e;}
 function txt(parent,x,y,cls,s){const t=el("text",{x,y,class:cls},parent);t.textContent=s;return t;}
-
 const defs=el("defs",{});
 const m1=el("marker",{id:"arr",viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",class:"ar"},m1);
 const m2=el("marker",{id:"arrInk",viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"6",markerHeight:"6",orient:"auto-start-reverse"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",class:"ar-ink"},m2);
-
-lanes.forEach(l=>{el("rect",{x:l.x,y:8,width:l.w,height:584,rx:10,class:"lane-bg"});txt(svg,l.x+12,30,"lane-t",l.t);txt(svg,l.x+12,46,"lane-r",l.r);});
-// Bloque del ORQUESTADOR: agrupa las funciones de interfaz/orquestador.py (el jefe de cocina: coordina, no decide)
-el("rect",{x:184,y:314,width:282,height:270,rx:10,class:"group"});
-txt(svg,198,334,"group-t","orquestador.py");
-txt(svg,198,349,"group-r","coordina el orden; no decide ni toca archivos");
+lanes.forEach(l=>{el("rect",{x:l.x,y:8,width:l.w,height:604,rx:10,class:"lane-bg"});txt(svg,l.x+10,30,"lane-t",l.t);txt(svg,l.x+10,46,"lane-r",l.r);});
 const layerTrails=el("g",{});
 const nodeG={};
 for(const id in N){const n=N[id];const g=el("g",{class:"node "+(n.k||"")});
   el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:8},g);
-  txt(g,n.x+12,n.y+20,"t",n.t);
-  if(n.s)txt(g,n.x+12,n.y+37,"s",n.s);
-  if(n.s2)txt(g,n.x+12,n.y+53,"s",n.s2);
+  txt(g,n.x+10,n.y+20,"t",n.t);
+  if(n.s)txt(g,n.x+10,n.y+37,"s",n.s);
+  if(n.s2)txt(g,n.x+10,n.y+53,"s",n.s2);
   nodeG[id]=g;}
 const overlay=el("g",{});
 const ballG=el("g",{});ballG.style.display="none";
 const lblBg=el("rect",{rx:5,class:"ball-lbg",height:20},ballG);
 const lbl=el("text",{class:"ball-l"},ballG);
 const ball=el("circle",{r:9,class:"ball"},ballG);
-
 const C=id=>({x:N[id].x+N[id].w/2,y:N[id].y+N[id].h/2});
 function edge(id,tx,ty){const n=N[id],c=C(id),dx=tx-c.x,dy=ty-c.y;if(!dx&&!dy)return c;
   const sx=(n.w/2)/Math.abs(dx||1e-9),sy=(n.h/2)/Math.abs(dy||1e-9),s=Math.min(sx,sy);return{x:c.x+dx*s,y:c.y+dy*s};}
 function seg(a,b){const ca=C(a),cb=C(b);return[edge(a,cb.x,cb.y),edge(b,ca.x,ca.y)];}
-
 let mode="ok",idx=0,playing=false,timer=null,anim=null;
 function placeBall(x,y,label){ballG.style.display="";ball.setAttribute("cx",x);ball.setAttribute("cy",y);
-  lbl.textContent=label;const w=label.length*7.4+14;lbl.setAttribute("x",x-w/2+7);lbl.setAttribute("y",y-17);
-  lblBg.setAttribute("x",x-w/2);lblBg.setAttribute("y",y-31);lblBg.setAttribute("width",w);}
-
+  lbl.textContent=label;const w=label.length*7.4+14;const lx=Math.max(4,Math.min(1096-w,x-w/2));
+  lbl.setAttribute("x",lx+7);lbl.setAttribute("y",y-17);lblBg.setAttribute("x",lx);lblBg.setAttribute("y",y-31);lblBg.setAttribute("width",w);}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 function render(){
   const steps=FLOWS[mode];const s=steps[idx];
   cancelAnimationFrame(anim);
@@ -317,14 +308,12 @@ function render(){
   document.getElementById("title").textContent=s.title;
   document.getElementById("text").textContent=s.text;
   document.getElementById("why").innerHTML="<b>Por qué:</b> "+esc(s.why);
-  const data=document.getElementById("data");data.innerHTML=s.d?`Viaja: <code>${esc(s.d)}</code>`:"";
-  const st=document.getElementById("status");
-  st.innerHTML=s.pend?'<div class="status pend">Pieza planificada, todavía sin construir.</div>':(s.st==="pend"?'<div class="status pend">Siguiente paso: lo escribes tú.</div>':(s.st==="ok"?'<div class="status ok">Hecho y en verde.</div>':""));
+  document.getElementById("data").innerHTML=s.d?`Viaja: <code>${esc(s.d)}</code>`:"";
+  document.getElementById("status").innerHTML=s.st==="ok"?'<div class="status ok">Hecho y en verde.</div>':"";
   document.getElementById("prev").disabled=idx===0;document.getElementById("next").disabled=idx===steps.length-1;
   document.getElementById("play").disabled=steps.length<2;
   if(s.deps){drawDeps();return;}
-  if(s.hl){Object.keys(nodeG).forEach(k=>{if(!s.hl.includes(k))nodeG[k].classList.add("dim");else nodeG[k].classList.add("on");});drawBox(s.hl,s.box);return;}
-  // trails of previous steps
+  if(s.hl){Object.keys(nodeG).forEach(k=>nodeG[k].classList.add(s.hl.includes(k)?"on":"dim"));drawBox(s.hl,s.box);return;}
   for(let i=0;i<idx;i++){const p=steps[i];if(p.f!==p.to){const[a,b]=seg(p.f,p.to);el("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:"trail old"},layerTrails);}}
   [s.f,s.to].forEach(k=>nodeG[k].classList.add(s.err?"err":"on"));
   if(s.f===s.to){const c=C(s.f);placeBall(c.x+N[s.f].w/2-14,N[s.f].y+4,s.d);if(!reduce)pulse();return;}
@@ -332,33 +321,29 @@ function render(){
   el("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:"trail"+(s.err?" bad":"")},layerTrails);
   if(reduce){placeBall(b.x,b.y,s.d);return;}
   const t0=performance.now(),dur=900;
-  (function step(t){const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-    placeBall(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e,s.d);if(k<1)anim=requestAnimationFrame(step);})(t0);
+  const stepAnim=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    placeBall(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e,s.d);if(k<1)anim=requestAnimationFrame(stepAnim);};
+  stepAnim(t0);
 }
-function pulse(){const t0=performance.now();(function f(t){const r=9+3*Math.sin((t-t0)/140);ball.setAttribute("r",r);if(t-t0<1100)anim=requestAnimationFrame(f);else ball.setAttribute("r",9);})(t0);}
+function pulse(){const t0=performance.now();const f=t=>{ball.setAttribute("r",9+3*Math.sin((t-t0)/140));if(t-t0<1100)anim=requestAnimationFrame(f);else ball.setAttribute("r",9);};f(t0);}
 function drawDeps(){
-  ["modelos","crearRes","crearPista"].forEach(k=>nodeG[k].classList.add("on"));
+  ["modelos"].forEach(k=>nodeG[k].classList.add("on"));
   const arrows=[
-    {x1:475,y1:120,x2:500,y2:120,l:"importa",lx:452,ly:108},
-    {x1:755,y1:100,x2:730,y2:100,l:"importa",lx:722,ly:88},
-    {x1:475,y1:300,x2:750,y2:300,l:"orquestador importa repositorio",lx:520,ly:290,curve:true}
+    {d:"M240 440 L660 440",l:"interfaz → dominio (moldes y PistaNoExiste)",x:250,y:430},
+    {d:"M250 495 L420 495",l:"interfaz → aplicación",x:150,y:483},
+    {d:"M480 495 L650 495",l:"aplicación → dominio",x:490,y:483},
+    {d:"M890 495 L720 495",l:"persistencia → dominio",x:745,y:483},
+    {d:"M470 515 C 560 580, 800 580, 885 515",l:"aplicación → persistencia",x:590,y:598}
   ];
-  el("path",{d:"M465 140 L500 140",class:"dep"},overlay);
-  el("path",{d:"M765 140 L730 140",class:"dep"},overlay);
-  el("path",{d:"M460 360 C 600 420, 650 420, 765 300",class:"dep"},overlay);
-  const t1=txt(overlay,380,170,"dep-t","interfaz → dominio");
-  const t2=txt(overlay,745,160,"dep-t","persistencia → dominio");
-  const t3=txt(overlay,520,430,"dep-t","interfaz → persistencia");
-  [t1,t2,t3].forEach(t=>t.setAttribute("paint-order","stroke"));
+  arrows.forEach(a=>{el("path",{d:a.d,class:"dep"},overlay);const t=txt(overlay,a.x,a.y,"dep-t",a.l);t.setAttribute("paint-order","stroke");});
 }
 function drawBox(ids,label){
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;ids.forEach(k=>{const n=N[k];x1=Math.min(x1,n.x);y1=Math.min(y1,n.y);x2=Math.max(x2,n.x+n.w);y2=Math.max(y2,n.y+n.h);});
-  el("rect",{x:x1-8,y:y1-8,width:x2-x1+16,height:y2-y1+16,rx:12,class:"box-hl"},overlay);
-  const w=label.length*7.6+16;const ty=y1-14<56?y2+30:y1-14;
-  el("rect",{x:x1-8,y:ty-15,width:w,height:21,rx:5,class:"ball-lbg"},overlay);
-  const t=txt(overlay,x1,ty,"box-t",label);t.setAttribute("fill","var(--ball-ink)");
+  el("rect",{x:x1-6,y:y1-6,width:x2-x1+12,height:y2-y1+12,rx:12,class:"box-hl"},overlay);
+  const w=label.length*7.6+16;const ty=y2+30;const lx=Math.max(4,Math.min(1096-w,x1-6));
+  el("rect",{x:lx,y:ty-15,width:w,height:21,rx:5,class:"ball-lbg"},overlay);
+  const t=txt(overlay,lx+8,ty,"box-t",label);t.setAttribute("fill","var(--ball-ink)");
 }
-function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 function go(i){const n=FLOWS[mode].length;idx=Math.max(0,Math.min(n-1,i));render();}
 function stop(){playing=false;clearInterval(timer);document.getElementById("play").textContent="▶ Reproducir";}
 document.getElementById("prev").onclick=()=>{stop();go(idx-1);};
@@ -374,4 +359,7 @@ document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>{
   b.setAttribute("aria-pressed","true");mode=b.dataset.mode;idx=0;render();});
 document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){stop();go(idx+1);}if(e.key==="ArrowLeft"){stop();go(idx-1);}});
 render();
+}
 </script>
+</body>
+</html>
