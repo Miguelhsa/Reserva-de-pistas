@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends
 # Clases del dominio, para traducir lo que entra a objetos de la cocina
 from dominio.modelos import Pista
 # El orquestador, al que el endpoint le pasa la pista
-from interfaz.orquestador import dar_de_alta_pista
+from aplicacion.orquestador import dar_de_alta_pista
 
 #Funcion que entrega la ruta del archivo. El endpoint la pide con Depends;
 #En los test la sustituimos por otra para cambiar el archivo donde escribimos test o produccion

@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Depends
 # Clases del dominio, para traducir lo que entra a objetos de la cocina
 from dominio.modelos import Pista, Usuario, Reserva, PistaNoExiste
 # El orquestador, al que el endpoint le pasa la reserva, consulta_disponibilidad
-from interfaz.orquestador import reservar, consulta_disponibilidad, cancelar_reserva_orquestador
+from aplicacion.orquestador import reservar, consulta_disponibilidad, cancelar_reserva_orquestador
 #Importamos Pistaout que será lo que entregaremos en el endpoint y get_ruta_pistas
 from interfaz.routers.pistas import get_ruta_pistas, PistaOut
 #Usamos como tipo UUID
