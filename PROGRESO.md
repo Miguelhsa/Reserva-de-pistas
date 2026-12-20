@@ -532,6 +532,17 @@ vive en `README.md`; aquí va el "por dónde vamos".
   (todo: M/U/D; mirar `git status` antes por el .env), `push -u` (emparejar rama local con la remota).
   Consejo: mensajes de commit que digan QUÉ cambió ("fin testeos" no lo dice).
 - Siguiente: opción B (repositorio eficiente) o el bug del 500 al reservar una pista inexistente.
+- 2026-12-07/19: bug del 500 arreglado (rama feature/validar-pista-reserva). Excepción propia `PistaNoExiste(Exception)`
+  en el dominio; `crear_reserva` recibe `pistas: list[Pista]` y la comprueba PRIMERO (cláusula de guarda), luego el
+  solapamiento; el orquestador carga las pistas con `cargar_pista(ruta)` (misma BBDD) y se las pasa; el router
+  `except PistaNoExiste` → 404 (encima del ValueError → 409). Tests: dominio (11) + endpoint 404 con pista 7 → 25 passed.
+  Aprendió: excepciones propias (clase que hereda de Exception), raise (lanzar) vs except (atrapar), los except se prueban
+  en orden, lo no atrapado sube → 500; pytest.raises solo atrapa su tipo; al cambiar una firma, buscar quién la llama;
+  el dominio NO llama al repositorio (el orquestador carga y pasa); git stash para cambiar de rama con cambios a medias.
+  Intuición propia: el orquestador "engloba todo" → capa de APLICACIÓN (casos de uso), separarla en otra rama.
+  Atascos: pensó que el dominio llamaría al repositorio; confundió guardar_reserva con crear_reserva; pidió repasar
+  excepciones con calma (infografía recursos/excepciones-propias.html).
+- Siguiente: fusionar la PR; luego refactor capa de aplicación (orquestador fuera de interfaz/) y opción B.
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 
