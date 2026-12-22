@@ -108,4 +108,59 @@ def cargar_pista(direccion: str) -> list[Pista]:
             lista_pistas.append(Pista(p[0]))
     #Retornamos el listado de pistas
     return lista_pistas
-    
+
+#funcion: trae SOLO las reservas de la misma pista cuya franja se pisa con la nueva (la misma regla que se_solapa_con, en SQL)
+def cargar_reservas_que_solapan(nueva: Reserva, direccion: str) -> list[Reserva]:
+    #abre conexion con la bbdd
+    with psycopg.connect(direccion) as conexion:
+        #mandamos una consulta 
+        cursor = conexion.execute(
+            """SELECT r.id, r.pista, r.fecha_inicio, r.fecha_fin 
+            FROM reservas AS r
+            WHERE r.pista = %s
+            AND r.fecha_inicio < %s
+            AND %s < r.fecha_fin""",
+            (nueva.pista.numero,nueva.fecha_fin,nueva.fecha_inicio)
+        )
+        #si tenemos un resultado, que será una Reserva en forma de filas, hay que construirlo 
+        reservas_solapan = cursor.fetchall()
+        #como nos puede devolver varias hay que hacer un bucle, creamos tambien una lista donde acumulamos esas reservas
+        lista_reservas_solapan = []
+        #estamos recorriendo filas de SQL
+        for fila in reservas_solapan:
+            lista_reservas_solapan.append(
+                Reserva(
+                Pista(fila[1]), #pista
+                [], #usuarios vacíos: estas reservas solo sirven para comprobar choques (pista y fechas) y no se vuelven a guardar
+                fila[2], #fecha_inicio
+                fila[3], #fecha_fin
+                fila[0]) #id real de la reserva, tal como está en la BBDD (sin él, Reserva se inventaría uno nuevo)
+            )
+        return lista_reservas_solapan
+
+#funcion: inserta una nueva reserva
+def insertar_reserva(nueva: Reserva, direccion:str) -> None:
+    #abre una conexion nueva con la bbdd
+    with psycopg.connect(direccion) as conexion:
+        #INSERT de UNA reserva: las demás no se tocan (antes guardar_reserva borraba y reescribía todas)
+        #nota: que no se solape ya lo ha decidido el dominio (crear_reserva); el orquestador solo llama aquí si dijo que sí
+        #Orden por las foreign keys: primero los usuarios y la reserva, y por último los enlaces de reserva_usuarios,
+        #porque cada enlace apunta a una reserva y a un usuario que ya tienen que existir
+        #los usuarios: si ya existen, ON CONFLICT no hace nada
+        for usuario in nueva.usuarios:
+            conexion.execute(
+                        "INSERT INTO usuarios (id, nombre, apellidos, rol) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                        (usuario.id,usuario.nombre,usuario.apellidos,usuario.rol)
+                    )
+        #la reserva (la pista va como número: la columna es INTEGER, no un objeto Pista)
+        conexion.execute(
+            "INSERT INTO reservas (id, pista, fecha_inicio, fecha_fin) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+            (nueva.id, nueva.pista.numero, nueva.fecha_inicio,nueva.fecha_fin)
+        )
+        #los enlaces reserva-usuario (uno por jugador)
+        for usuario in nueva.usuarios:
+            conexion.execute(
+                "INSERT INTO reserva_usuarios (reserva_id, usuario_id) VALUES (%s,%s)",
+                (nueva.id,usuario.id)
+            ) 
+

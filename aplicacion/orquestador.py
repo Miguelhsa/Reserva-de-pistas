@@ -1,5 +1,5 @@
-# Persistencia: cargar y guardar las reservas y las pistas en su archivo
-from persistencia.repositorio import cargar_reserva, guardar_reserva, cargar_pista, guardar_pista
+# Persistencia: cargar y guardar reservas y pistas en la BBDD (PostgreSQL)
+from persistencia.repositorio import cargar_reserva, guardar_reserva, cargar_pista, guardar_pista, insertar_reserva, cargar_reservas_que_solapan
 #Dominio importo lo necesario para realizar la orquestacion
 from dominio.modelos import crear_reserva, Reserva, Pista, crear_pista, consulta_pistas_libres, cancelar_reserva
 # Importa datetime para representar fechas con hora (inicio y fin de cada reserva)  
@@ -10,16 +10,17 @@ from uuid import UUID
 
 # FUNCIÓN (orquestador): coordina el flujo de reservar: cargar -> decidir -> guardar. Ella no decide ni guarda nada.
 def reservar(nueva: Reserva, ruta: str) -> None:
-#Pasos: cargar pistas y reservas de la BBDD -> crear_reserva decide (añade o lanza error) -> guardar las reservas
-    #cargo todas las pistas ya que las necesito para crear la reserva
+    #Pasos: cargar SOLO lo necesario -> el dominio decide -> insertar SOLO la nueva (opción B: nunca toca las demás)
+    #1. carga SOLO las reservas de la misma pista que se pisan con la nueva (no todas las del club)
+    lista_reservas_pisan = cargar_reservas_que_solapan(nueva,ruta)
+    #2. carga las pistas del club (el dominio necesita saber si la de la reserva existe)
     lista_pistas = cargar_pista(ruta)
-    #cargo todas las reservas y la guardo en una variable
-    lista_reservas = cargar_reserva(ruta)
-    #el dominio decide: 1º que la pista exista (si no, PistaNoExiste -> 404), 2º que no se solape (si no, ValueError -> 409)
-    #si pasa las dos, añade la reserva a lista_reservas (la lista que está en memoria)
-    crear_reserva(nueva,lista_reservas,lista_pistas)
-    #Si la ha guardado, la lista ahora tiene añadida esa nueva reserva
-    guardar_reserva(lista_reservas,ruta)
+    #3. el dominio decide: 1º que la pista exista (si no, PistaNoExiste -> 404), 2º que no choque (si no, ValueError -> 409)
+    #   el orquestador NO comprueba nada por su cuenta: solo coordina; si hay error, sube solo hasta el router
+    reserva_crear = crear_reserva(nueva,lista_reservas_pisan,lista_pistas)
+    #4. inserta SOLO la nueva. Ojo: con guardar_reserva (borra TODAS y reescribe la lista) y esta lista corta,
+    #   se perderían todas las reservas del club menos las que se pisan. Cargar poco obliga a escribir poco.
+    insertar_reserva(reserva_crear,ruta)
 
 #Funcion (orquestador): coordina la creacion de una pista
 def dar_de_alta_pista(nueva: Pista,ruta:str) -> Pista:
