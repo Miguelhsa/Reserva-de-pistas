@@ -543,6 +543,26 @@ vive en `README.md`; aquí va el "por dónde vamos".
   Atascos: pensó que el dominio llamaría al repositorio; confundió guardar_reserva con crear_reserva; pidió repasar
   excepciones con calma (infografía recursos/excepciones-propias.html).
 - Siguiente: fusionar la PR; luego refactor capa de aplicación (orquestador fuera de interfaz/) y opción B.
+- 2026-12-20: PR #21 (docs que se habían quedado fuera de la #20: una PR solo fusiona los commits que tiene al pulsar
+  Merge). Refactor capa de aplicación (PR #22): `interfaz/orquestador.py` → `aplicacion/orquestador.py`, imports de los
+  dos routers actualizados, 25 passed antes y después. Aprendió: refactor = cambiar estructura sin cambiar comportamiento
+  (verde antes → verde después); ERROR (no se pudo importar el archivo) vs FAILED (falló un assert); "A importa a B" =
+  en A hay `from B import`; carpeta = capa, archivo = contenido; git detecta el movimiento como R (renamed).
+  Preguntó si esto son microservicios → no: monolito en capas (casi arquitectura limpia/hexagonal); los microservicios
+  cortan en vertical por área de negocio y se hablan por red. Mapa rehecho con 4 capas + flujo 404.
+- Siguiente: opción B (repositorio eficiente) o nueva capacidad.
+- 2026-12-20 (2): arranca OPCIÓN B (rama feature/repositorio-eficiente). Diseño: el dominio no cambia; el repositorio
+  pasa de "cargar todo / reescribir todo" a `cargar_reservas_que_solapan(nueva, dir)` (SELECT con WHERE: misma pista y
+  `r.fecha_inicio < %s AND %s < r.fecha_fin`, la regla de se_solapa_con traducida a SQL), `insertar_reserva(nueva, dir)`
+  (usuarios ON CONFLICT → reserva → enlaces, una transacción) y más adelante `borrar_reserva(id, dir)`.
+  Hecho: las dos funciones + test de cargar_reservas_que_solapan (A se pisa, B pegada, C otra pista) → 2 passed.
+  Aprendió: en SQL `=` (no `==`), condiciones con AND (no comas), VALUES solo en INSERT, valores de fuera con %s en el
+  orden de la tupla; comillas triples para SQL de varias líneas (textos "..." seguidos se pegan sin espacios); append
+  mete UN elemento; un objeto de la BBDD lleva su id real; un test comprueba lo que la función PROMETE (comparar id,
+  no el objeto entero, si vuelve sin usuarios). Atascos: volvió a llamar a guardar_reserva en vez de la función
+  probada; tupla metida dentro de las comillas; comparó Reserva con UUID.
+- Siguiente: test `test_insertar_reserva_no_toca_las_demas` (previa guardada + nueva insertada → cargar_reserva trae
+  las 2, comparando con `in`); luego `reservar` usa las funciones nuevas y los tests de endpoints deben seguir verdes.
 
 ## Conceptos afianzados (demostrados, no solo leídos)
 
