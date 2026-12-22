@@ -609,3 +609,12 @@ vive en `README.md`; aquí va el "por dónde vamos".
 - Olvida crear la rama antes de empezar (empezó en `main` el 2026-10-10).
 - Sesiones largas de pasos pequeños encadenados le saturan (2026-10-03 tarde): cortar antes, recolocar el mapa más a menudo, y preferir analogías a tablas.
 - Con temas NUEVOS o desconocidos (p.ej. git), ir aún más despacio y UNA sola cosa a la vez: se abruma si se le juntan varios pasos o jerga nueva (pasó al arrancar el 2026-09-23).
+- 2026-12-22: opción B para RESERVAR completa → 27 passed (los tests de endpoints, sin tocar, siguen verdes).
+  Test `insertar_reserva`: 3 previas + nueva, `cargar_reserva` → len 4 + `in` de cada una. `reservar()` ahora:
+  cargar_reservas_que_solapan → cargar_pista → crear_reserva → insertar_reserva.
+  Aprendió: comparar listas con `==` exige el mismo orden y SQL sin ORDER BY no lo garantiza → test frágil; usar len + in.
+  Los tests comprueban que el resultado es correcto, no que sea eficiente (con cargar_reserva también pasaban).
+  Su intuición de un `assert len(...) == 0` en el orquestador: no, la regla ya la aplica el dominio, el orquestador
+  solo coordina, y en código de la app se usa raise (assert es para tests). Nunca carga parcial + guardar_reserva
+  (borraría el resto). Se perdió dos veces (orden en listas, y qué línea cambiar): explicar con ejemplo mínimo.
+- Siguiente: commit + PR de reservar eficiente; después cancelar con borrar_reserva y disponibilidad filtrada.
