@@ -1,5 +1,5 @@
 #importo de persistencia las funciones de guardar y cargar
-from persistencia.repositorio import guardar_pista, cargar_pista, cargar_reservas_que_solapan, guardar_reserva,insertar_reserva, cargar_reserva, cargar_reserva_por_id
+from persistencia.repositorio import guardar_pista, cargar_pista, cargar_reservas_que_solapan, guardar_reserva,insertar_reserva, cargar_reserva, cargar_reserva_por_id,borrar_reserva
 #importo el modelo de clase Pista
 from dominio.modelos import Pista, Usuario, Reserva
 # os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
@@ -111,3 +111,26 @@ def test_cargar_reserva_por_id_no_existe() -> None:
 
     # Comprobar: lista vacía. `not []` es True (una lista vacía cuenta como falso)
     assert not resultado
+
+#Test: borrar una reserva existente
+def test_borrar_reserva() -> None:
+    #pasos: 
+    #primero creo una reserva y con su id la borro.
+    #muy similar a los pasos anteriores de la funcion test_cargar_reserva_por_id_existe
+    # Preparar: la pista tiene que existir antes que sus reservas (foreign key)
+    guardar_pista([Pista(2)], RUTA_PRUEBA)
+    # Dos jugadores: el JOIN dará 2 filas y la función debe juntarlos en UNA reserva
+    miguel = Usuario(1, "Miguel", "Hidalgo", "socio")
+    carlos = Usuario(2, "Carlos", "Hidalgo", "socio")
+    # La reserva que vamos a pedir. Su id ya existe desde aquí: lo genera el DOMINIO al crearla
+    reserva_a = Reserva(Pista(2), [miguel, carlos], datetime(2026, 12, 26, 17, 0), datetime(2026, 12, 26, 18, 30))
+    # Otra reserva distinta: NO debe aparecer en el resultado
+    reserva_b = Reserva(Pista(2), [miguel], datetime(2026, 12, 26, 19, 0), datetime(2026, 12, 26, 20, 30))
+    # Las dos quedan guardadas en la BBDD de tests
+    guardar_reserva([reserva_a, reserva_b], RUTA_PRUEBA)
+
+    #borro la reserva_a, pero necesito su id
+    resultado = cargar_reserva_por_id(reserva_a.id, RUTA_PRUEBA)
+    borrar_reserva(resultado, RUTA_PRUEBA)
+    #para comprobar que se ha borrado confirmamos que lo que queda es la reserva b
+    assert cargar_reserva(RUTA_PRUEBA) == [reserva_b]
