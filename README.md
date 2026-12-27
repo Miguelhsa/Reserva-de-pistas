@@ -106,9 +106,12 @@ Decisiones de la base de datos:
   `cargar_reservas_que_solapan(nueva, dir)` trae solo las de la misma pista que se pisan (la regla de `se_solapa_con`
   traducida a SQL: `r.fecha_inicio < %s AND %s < r.fecha_fin`) e `insertar_reserva(nueva, dir)` inserta solo la nueva
   (usuarios con ON CONFLICT → reserva → enlaces, en una transacción). El dominio no cambió.
+  `cancelar` también: `cargar_reserva_por_id(id, dir)` trae esa reserva con sus jugadores (lista de 0 o 1) →
+  el dominio `cancelar_reserva` decide (no está → ValueError → 404) → `borrar_reserva(id, dir)` (DELETE de los
+  enlaces y luego de la reserva) → se devuelve la reserva cancelada.
 - `guardar_reserva` = **reemplazar todo** dentro de una **transacción** (todo o nada). Borra de lo que apunta a lo
-  apuntado (`reserva_usuarios` → `reservas`) e inserta al revés. Lo siguen usando cancelar y disponibilidad
-  (`cargar_reserva`): pendientes de pasar a la opción B. Ojo: nunca combinar una carga parcial con `guardar_reserva`.
+  apuntado (`reserva_usuarios` → `reservas`) e inserta al revés. Ya no lo usa ningún caso de uso; `cargar_reserva`
+  solo lo usa consultar disponibilidad (pendiente de pasar a la opción B). Ojo: nunca combinar una carga parcial con `guardar_reserva`.
 - `guardar_pista` = **"asegura que existen"** (`ON CONFLICT DO NOTHING`): no puede borrar pistas a las que apuntan reservas.
 - `cargar_reserva`: un JOIN de 3 tablas da una fila por jugador → se agrupan en un diccionario por `id` de reserva.
 - Errores de negocio con **excepciones propias** del dominio (`PistaNoExiste`): el dominio lanza, el router traduce
@@ -143,8 +146,7 @@ reserva_usuarios                            (tabla intermedia: relación MUCHOS 
 de una celda impediría buscar «las reservas de Miguel», que la BBDD vigile que el usuario existe, y quitar a uno fácilmente.
 
 **Siguiente:**
-- **Opción B, lo que falta:** cancelar con `borrar_reserva(id, dir)` (un DELETE por id) y consultar disponibilidad
-  cargando solo las reservas de la franja pedida. Cuando nadie use `guardar_reserva` ni `cargar_reserva`, se pueden borrar.
+- **Opción B, lo que falta:** consultar disponibilidad cargando solo las reservas de la franja pedida. Cuando nadie use `guardar_reserva` ni `cargar_reserva`, se pueden borrar.
 
 **Ideas para después:**
 - «Mis reservas»: el socio, identificado, ve su listado (pista + fecha/hora) y elige cuál cancelar → depende de

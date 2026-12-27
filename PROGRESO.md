@@ -618,3 +618,26 @@ vive en `README.md`; aquí va el "por dónde vamos".
   solo coordina, y en código de la app se usa raise (assert es para tests). Nunca carga parcial + guardar_reserva
   (borraría el resto). Se perdió dos veces (orden en listas, y qué línea cambiar): explicar con ejemplo mínimo.
 - Siguiente: commit + PR de reservar eficiente; después cancelar con borrar_reserva y disponibilidad filtrada.
+- 2026-12-22/24: PR #23 fusionada (reservar eficiente). Empieza CANCELAR eficiente (rama feature/cancelar-eficiente).
+  Diseño: leer SOLO esa reserva por id CON usuarios (la respuesta del DELETE los devuelve: devolver [] cambiaría la
+  API aunque los tests siguieran verdes) → dominio `cancelar_reserva` sin cambios (lista de 0 o 1; 0 → ValueError → 404)
+  → `borrar_reserva(id)`: DELETE primero en reserva_usuarios (lo que apunta) y luego en reservas → devolver la reserva.
+  Preguntó por qué no un DELETE directo: perderías la reserva a devolver y el 404 (un DELETE de un id inexistente borra
+  0 filas sin error). Repasos: tupla (lista fija, `(x,)` con coma), fetchall = lista de tuplas (una fila por jugador),
+  el diccionario por id es un "archivador de carpetas" para agrupar filas en UNA Reserva; la persistencia construye
+  Reserva, no ReservaOut (eso es del router).
+- (hecho 26-27/12) terminar el bucle del diccionario en `cargar_reserva_por_id` (SQL y tupla ya bien);
+  después su test, `borrar_reserva` + test, el orquestador, y tests de endpoints en verde.
+- 2026-12-26/27: CANCELAR eficiente terminado (rama feature/cancelar-eficiente). `cargar_reserva_por_id` (JOIN + WHERE id,
+  versión simple sin diccionario: `if filas:` → Reserva con filas[0] → bucle de Usuario → `reserva.usuarios = ...` →
+  `return [reserva]`; si no, `return []`), `borrar_reserva` (2 execute: reserva_usuarios y luego reservas) y el
+  orquestador: cargar 0/1 → dominio decide → borrar → devolver la reserva del dominio. Tests: existe (2 jugadores +
+  otra reserva, compara la reserva entera), no existe (uuid4 → []), borrar (queda solo la B). Total 28 (+2 prácticas = 30).
+  Aprendió (pidió ir paso a paso, sin solución): truthiness (`if not filas` / `if filas`; vacío = falso) y que la
+  cláusula de guarda es una costumbre, no una regla; `filas[0][1]` = fila, luego columna; a un objeto se accede por
+  NOMBRE (`reserva.usuarios`), a lista/tupla por POSICIÓN; DELETE no lleva columnas; un execute = una consulta;
+  leer errores: última línea + `params =`; no cambiar la firma de una función sin cambiar a quien la llama;
+  el dominio va ANTES de borrar (DELETE de id inexistente no falla → sin dominio no hay 404); guardar lo que
+  devuelve una función. Preguntó si pasar la lista al dominio era cargar todas: no, es la lista de 0 o 1.
+- Siguiente: commit + PR; después disponibilidad filtrada (última pieza de la opción B) y borrar cargar_reserva/guardar_reserva.
+

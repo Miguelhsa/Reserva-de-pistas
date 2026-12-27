@@ -1,5 +1,5 @@
 # Persistencia: cargar y guardar reservas y pistas en la BBDD (PostgreSQL)
-from persistencia.repositorio import cargar_reserva, guardar_reserva, cargar_pista, guardar_pista, insertar_reserva, cargar_reservas_que_solapan
+from persistencia.repositorio import cargar_reserva, guardar_reserva, cargar_pista, guardar_pista, insertar_reserva, cargar_reservas_que_solapan,cargar_reserva_por_id,borrar_reserva
 #Dominio importo lo necesario para realizar la orquestacion
 from dominio.modelos import crear_reserva, Reserva, Pista, crear_pista, consulta_pistas_libres, cancelar_reserva
 # Importa datetime para representar fechas con hora (inicio y fin de cada reserva)  
@@ -47,15 +47,15 @@ def consulta_disponibilidad(fecha_inicio: datetime, fecha_fin: datetime, ruta_re
 
 #Funcion (orquestador): coordina la eliminacion de la reserva
 #Necesita cargar las reservas, pasarselas a la funcion cancelar_reserva
-def cancelar_reserva_orquestador(ruta:str,id_reserva:UUID) -> Reserva:
-    #Pasos:
-    #1. llamamos a reservas para obtener el listado que metemos en una variable
-    listado_reservas = cargar_reserva(ruta)
-    #2. llamamos a cancelar reservas y le pasamos el listado. Devuelve la reserva eliminada
-    reserva_borrada = cancelar_reserva(id_reserva,listado_reservas)
-    #3. con cancelar_reserva hemos quitado de la lista de reservas a reserva, pero hay que guarda
-    #el nuevo listado 
-    guardar_reserva(listado_reservas,ruta)
-    #4. retornamos la reserva borrada
-    return reserva_borrada
+def cancelar_reserva_orquestador(ruta:str, id_reserva:UUID) -> Reserva:
+    #Pasos (opción B: leer UNA y borrar UNA, nunca todas):
+    #1. carga SOLO esa reserva, con sus jugadores: una lista de 0 o 1 reservas
+    lista_reserva = cargar_reserva_por_id(id_reserva, ruta)
+    #2. el dominio decide: si el id no está en la lista lanza ValueError (→ 404); si está, devuelve LA reserva
+    #   va ANTES de borrar: un DELETE de un id inexistente no da error, así que sin esto nunca habría 404
+    reserva_cancelar = cancelar_reserva(id_reserva, lista_reserva)
+    #3. borra SOLO esa reserva (primero sus enlaces y luego la reserva)
+    borrar_reserva(id_reserva, ruta)
+    #4. devuelve la reserva cancelada (la que eligió el dominio, no la lista) para que el router la traduzca
+    return reserva_cancelar
 
