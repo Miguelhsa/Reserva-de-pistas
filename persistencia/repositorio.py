@@ -217,18 +217,19 @@ def  cargar_reserva_por_id(id_reserva: UUID, direccion:str ) -> list[Reserva]:
         return []
 
 #Funcion: Borrar una reserva. usaremos los datos de cargar_reserva_por_id
-#Devolvemos la reserva que queremos borrar
 def borrar_reserva(id_reserva: UUID, direccion: str) -> None:
     #nos conectamos a la bbdd y le pasamos un delete pero con el orden correcto de las tablas que hay que borrar
     with psycopg.connect(direccion) as conexion:
         #ejecutamos el delete
         conexion.execute(
-            """DELETE reserva_id
+            """DELETE
             FROM reserva_usuarios
             WHERE reserva_id = %s
             """,
-            (id_reserva, ),
-            """DELETE id
+            (id_reserva, )
+        )
+        conexion.execute(
+            """DELETE
             FROM reservas
             WHERE id = %s
             """,

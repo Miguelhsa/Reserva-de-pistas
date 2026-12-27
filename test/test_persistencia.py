@@ -131,6 +131,6 @@ def test_borrar_reserva() -> None:
 
     #borro la reserva_a, pero necesito su id
     resultado = cargar_reserva_por_id(reserva_a.id, RUTA_PRUEBA)
-    borrar_reserva(resultado, RUTA_PRUEBA)
+    borrar_reserva(resultado[0].id, RUTA_PRUEBA)
     #para comprobar que se ha borrado confirmamos que lo que queda es la reserva b
     assert cargar_reserva(RUTA_PRUEBA) == [reserva_b]
