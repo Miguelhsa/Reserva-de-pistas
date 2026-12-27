@@ -618,3 +618,14 @@ vive en `README.md`; aquí va el "por dónde vamos".
   solo coordina, y en código de la app se usa raise (assert es para tests). Nunca carga parcial + guardar_reserva
   (borraría el resto). Se perdió dos veces (orden en listas, y qué línea cambiar): explicar con ejemplo mínimo.
 - Siguiente: commit + PR de reservar eficiente; después cancelar con borrar_reserva y disponibilidad filtrada.
+- 2026-12-22/24: PR #23 fusionada (reservar eficiente). Empieza CANCELAR eficiente (rama feature/cancelar-eficiente).
+  Diseño: leer SOLO esa reserva por id CON usuarios (la respuesta del DELETE los devuelve: devolver [] cambiaría la
+  API aunque los tests siguieran verdes) → dominio `cancelar_reserva` sin cambios (lista de 0 o 1; 0 → ValueError → 404)
+  → `borrar_reserva(id)`: DELETE primero en reserva_usuarios (lo que apunta) y luego en reservas → devolver la reserva.
+  Preguntó por qué no un DELETE directo: perderías la reserva a devolver y el 404 (un DELETE de un id inexistente borra
+  0 filas sin error). Repasos: tupla (lista fija, `(x,)` con coma), fetchall = lista de tuplas (una fila por jugador),
+  el diccionario por id es un "archivador de carpetas" para agrupar filas en UNA Reserva; la persistencia construye
+  Reserva, no ReservaOut (eso es del router).
+- RETOMAR AQUÍ (2026-12-26): terminar el bucle del diccionario en `cargar_reserva_por_id` (SQL y tupla ya bien);
+  después su test, `borrar_reserva` + test, el orquestador, y tests de endpoints en verde.
+

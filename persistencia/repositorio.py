@@ -2,6 +2,8 @@
 from dominio.modelos import Pista, Usuario, Reserva
 #importamos psycopg que es para conectarnos a postges
 import psycopg
+#Usamos como tipo UUID
+from uuid import UUID
 
 #Funcion guarda la lista de reservas en bbdd, importante manterner el orden de 
 #las cosas que se guardan ya que son dependientes, o se guarda todo o no se guarda nada. 
@@ -164,3 +166,52 @@ def insertar_reserva(nueva: Reserva, direccion:str) -> None:
                 (nueva.id,usuario.id)
             ) 
 
+#Funcion:  para borrar una reserva, primero necesitamos consultar la reserva que queremos borrar para tenerla en una variable y poder mostrarla
+# cuando ya tenemos la reserva procedemos a borrarla. Haciendolo de esta manera hariamos el flujo completo del endpoint 
+def  cargar_reserva_por_id(id_reserva: UUID, direccion:str ) -> list[Reserva]:
+    #pasos: 
+    #1. abro conexion con la bbdd
+    with psycopg.connect (direccion) as conexion:
+    #2. hacemos un select para tomar solo la reserva de ese id y la guardamos en una variable
+        cursor = conexion.execute(
+        """SELECT reservas.id, reservas.pista,
+        reservas.fecha_inicio, reservas.fecha_fin, 
+        usuarios.id, usuarios.nombre, usuarios.apellidos, usuarios.rol
+        FROM reservas
+        JOIN reserva_usuarios
+        ON reservas.id=reserva_usuarios.reserva_id
+        JOIN usuarios
+        ON reserva_usuarios.usuario_id=usuarios.id
+        WHERE reservas.id = %s
+        """,
+        (id_reserva,))
+        #Devolvemos las reservas que solo deberia ser una reserva con un id pero devuelve una tupla, tendremos una fila por cada usuario de la reserva
+        #de todo lo que nos devuelve todo se repite excepto los usuarios.
+        filas = cursor.fetchall()
+        #primero compruebo que hay filas
+        #una lista vacia entrega false
+        if filas: #si tiene alguna fila, el resultado es True
+            #creamos la parte común de la reserva, tomando los datos por ejemplo de la primera fila devuelta y lo metemos en una variable
+            reserva_eliminar = Reserva(
+                Pista(filas[0][1]),
+                [],#esto es usuarios
+                filas[0][2],
+                filas[0][3],
+                filas[0][0]
+            )
+            #como tiene filas, entramos en el bucle para construir el objeto usuario 
+            #creo una variable sobre la que añado los usuarios y que luego agregare a reserva_eliminar
+            usuarios_reserva_eliminar = []
+            for fila in filas:
+                usuarios_reserva_eliminar.append(
+                    Usuario(
+                        fila[4],
+                        fila[5],
+                        fila[6],
+                        fila[7]
+                    )
+                )
+            reserva_eliminar.usuarios = usuarios_reserva_eliminar
+            return [reserva_eliminar]
+        #si no hay ninguna reserva correspondiente filas, no entregará nada por lo que saltará a este return
+        return []

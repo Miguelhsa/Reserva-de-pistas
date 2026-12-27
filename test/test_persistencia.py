@@ -1,11 +1,13 @@
 #importo de persistencia las funciones de guardar y cargar
-from persistencia.repositorio import guardar_pista, cargar_pista, cargar_reservas_que_solapan, guardar_reserva,insertar_reserva, cargar_reserva
+from persistencia.repositorio import guardar_pista, cargar_pista, cargar_reservas_que_solapan, guardar_reserva,insertar_reserva, cargar_reserva, cargar_reserva_por_id
 #importo el modelo de clase Pista
 from dominio.modelos import Pista, Usuario, Reserva
 # os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
 import os
 #importamos datetime
 from datetime import datetime
+#uuid4: fabrica un UUID al azar (para el test del id inexistente)
+from uuid import uuid4
 
 # Dirección de la base de datos de tests (la nota DATABASE_URL_TEST de la mochila)
 RUTA_PRUEBA = os.environ["DATABASE_URL_TEST"]
@@ -74,3 +76,38 @@ def test_insertar_reserva_no_toca_las_demas() -> None:
     assert reserva_b in lista_reservas_guardadas
     assert reserva_c in lista_reservas_guardadas
     assert nueva in lista_reservas_guardadas
+
+
+# Test: cargar_reserva_por_id trae SOLO la reserva de ese id, con TODOS sus jugadores
+def test_cargar_reserva_por_id_existe() -> None:
+    # Preparar: la pista tiene que existir antes que sus reservas (foreign key)
+    guardar_pista([Pista(2)], RUTA_PRUEBA)
+    # Dos jugadores: el JOIN dará 2 filas y la función debe juntarlos en UNA reserva
+    miguel = Usuario(1, "Miguel", "Hidalgo", "socio")
+    carlos = Usuario(2, "Carlos", "Hidalgo", "socio")
+    # La reserva que vamos a pedir. Su id ya existe desde aquí: lo genera el DOMINIO al crearla
+    reserva_a = Reserva(Pista(2), [miguel, carlos], datetime(2026, 12, 26, 17, 0), datetime(2026, 12, 26, 18, 30))
+    # Otra reserva distinta: NO debe aparecer en el resultado
+    reserva_b = Reserva(Pista(2), [miguel], datetime(2026, 12, 26, 19, 0), datetime(2026, 12, 26, 20, 30))
+    # Las dos quedan guardadas en la BBDD de tests
+    guardar_reserva([reserva_a, reserva_b], RUTA_PRUEBA)
+
+    # Ejecutar: pedimos solo la A, por su id
+    resultado = cargar_reserva_por_id(reserva_a.id, RUTA_PRUEBA)
+
+    # Comprobar: una lista con exactamente la A ENTERA (con sus dos jugadores).
+    # Aquí sí se puede comparar el objeto completo: la consulta tiene JOIN y trae los usuarios.
+    # Si faltara un jugador o viniera la B, este assert fallaría.
+    assert resultado == [reserva_a]
+
+# Test: con un id que no es de ninguna reserva, devuelve una lista vacía (el dominio lo convertirá en 404)
+def test_cargar_reserva_por_id_no_existe() -> None:
+    # Preparar: nada. El fixture deja la BBDD vacía, así que cualquier id es inexistente.
+    # uuid4() fabrica un UUID nuevo al azar: el tipo correcto, sin inventarlo a mano
+    id_inexistente = uuid4()
+
+    # Ejecutar
+    resultado = cargar_reserva_por_id(id_inexistente, RUTA_PRUEBA)
+
+    # Comprobar: lista vacía. `not []` es True (una lista vacía cuenta como falso)
+    assert not resultado
