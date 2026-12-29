@@ -1,5 +1,5 @@
 # Persistencia: cargar y guardar reservas y pistas en la BBDD (PostgreSQL)
-from persistencia.repositorio import cargar_reserva, guardar_reserva, cargar_pista, guardar_pista, insertar_reserva, cargar_reservas_que_solapan,cargar_reserva_por_id,borrar_reserva
+from persistencia.repositorio import cargar_reserva, guardar_reserva, cargar_pista, guardar_pista, insertar_reserva, cargar_reservas_que_solapan,cargar_reserva_por_id,borrar_reserva, cargar_reservas_en_franja
 #Dominio importo lo necesario para realizar la orquestacion
 from dominio.modelos import crear_reserva, Reserva, Pista, crear_pista, consulta_pistas_libres, cancelar_reserva
 # Importa datetime para representar fechas con hora (inicio y fin de cada reserva)  
@@ -41,7 +41,7 @@ def consulta_disponibilidad(fecha_inicio: datetime, fecha_fin: datetime, ruta_re
     #Paso 1: cargar las pistas y guardarlas en una variable. Para ello llamamos a cargar_pista
     lista_pistas = cargar_pista(ruta_pistas)
     #Paso 2: Cargar las reservas
-    lista_reservas = cargar_reserva(ruta_reservas)
+    lista_reservas = cargar_reservas_en_franja(fecha_inicio, fecha_fin, ruta_reservas)
     #Llamamos a consultar_pistas_libres y le pasamos los parámetros necesarios
     return consulta_pistas_libres(lista_pistas,fecha_inicio,fecha_fin,lista_reservas)
 
