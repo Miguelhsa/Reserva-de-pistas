@@ -4,6 +4,8 @@ from dominio.modelos import Pista, Usuario, Reserva
 import psycopg
 #Usamos como tipo UUID
 from uuid import UUID
+#datetime: tipo de las fechas de la franja
+from datetime import datetime
 
 #Funcion guarda la lista de reservas en bbdd, importante manterner el orden de 
 #las cosas que se guardan ya que son dependientes, o se guarda todo o no se guarda nada. 
@@ -139,6 +141,40 @@ def cargar_reservas_que_solapan(nueva: Reserva, direccion: str) -> list[Reserva]
                 fila[0]) #id real de la reserva, tal como está en la BBDD (sin él, Reserva se inventaría uno nuevo)
             )
         return lista_reservas_solapan
+
+#funcion: le pasamos como atributo una franja de inicio y fin y le devolvemos todas las reservas que pisan con esta
+def cargar_reservas_en_franja(fecha_hora_inicio : datetime, fecha_hora_fin: datetime, direccion: str) -> list[Reserva]:
+    #nos conectamos a la bbdd
+    with psycopg.connect(direccion) as conexion:
+        #ejecutamos una consulta sql para select todas las reservas de un que coincidan con la franja de la reserva. sin importar la pista
+        cursor = conexion.execute(
+            """SELECT r.id, r.pista, r.fecha_inicio, r.fecha_fin 
+                    FROM reservas AS r
+                    WHERE r.fecha_inicio < %s
+                    AND %s < r.fecha_fin""",
+                    #Tupla CRUZADA a propósito (fin primero, inicio después). Dos franjas se pisan si CADA UNA
+                    #empieza antes de que acabe la otra (la misma regla que se_solapa_con en el dominio):
+                    #   1er %s: la reserva empieza antes de que acabe la franja  → r.fecha_inicio < FIN de la franja
+                    #   2º  %s: la franja empieza antes de que acabe la reserva  → INICIO de la franja < r.fecha_fin
+                    #Ejemplo: franja 18:00-19:30 y reserva 17:00-18:30 → 17:00 < 19:30 y 18:00 < 18:30 → se pisan.
+                    #Si se "ordenara" la tupla (inicio, fin), esa reserva no saldría y la pista parecería libre.
+                    (fecha_hora_fin,fecha_hora_inicio)
+                )
+        #como resultado de esta una sserie de filas
+        filas = cursor.fetchall()
+        #creamos una lista donde acumularemos todas las reservas
+        listado_reservas_solapan = []
+        #Ahora tenemos que reconstruir cada una de las reservas, preparo un bucle. Usamos clase Reserva. Para los usuarios entregaremos una lista []
+        for fila in filas:
+            listado_reservas_solapan.append(
+                Reserva(
+                Pista(fila[1]),
+                [],#usuarios
+                fila[2],
+                fila[3],
+                fila[0]
+            ))
+        return listado_reservas_solapan
 
 #funcion: inserta una nueva reserva
 def insertar_reserva(nueva: Reserva, direccion:str) -> None:

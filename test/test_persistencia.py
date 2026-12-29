@@ -1,5 +1,5 @@
 #importo de persistencia las funciones de guardar y cargar
-from persistencia.repositorio import guardar_pista, cargar_pista, cargar_reservas_que_solapan, guardar_reserva,insertar_reserva, cargar_reserva, cargar_reserva_por_id,borrar_reserva
+from persistencia.repositorio import guardar_pista, cargar_pista, cargar_reservas_que_solapan, guardar_reserva,insertar_reserva, cargar_reserva, cargar_reserva_por_id,borrar_reserva, cargar_reservas_en_franja
 #importo el modelo de clase Pista
 from dominio.modelos import Pista, Usuario, Reserva
 # os: acceso al sistema; os.environ es el "tablón" con las variables de entorno
@@ -134,3 +134,22 @@ def test_borrar_reserva() -> None:
     borrar_reserva(resultado[0].id, RUTA_PRUEBA)
     #para comprobar que se ha borrado confirmamos que lo que queda es la reserva b
     assert cargar_reserva(RUTA_PRUEBA) == [reserva_b]
+
+#Test: cargar_reservas_en_franja. Necesitamos crear varias reservas. Algo comun a otros test
+def test_cargar_reservas_en_franja() -> None:
+    #primero creo una serie de reservas
+    guardar_pista([Pista(2), Pista(3)], RUTA_PRUEBA)
+    # Un usuario cualquiera: cada reserva lleva al menos uno
+    usuario = Usuario(1, "Miguel", "Hidalgo", "socio")
+    #reserva_a
+    reserva_a = Reserva(Pista(2), [usuario], datetime(2026, 12, 26, 17, 0), datetime(2026, 12, 26, 18, 30))
+    # reserva_b
+    reserva_b = Reserva(Pista(2), [usuario], datetime(2026, 12, 26, 19, 30), datetime(2026, 12, 26, 21, 0))
+    # reserva_c
+    reserva_c = Reserva(Pista(3), [usuario], datetime(2026, 12, 26, 18, 0), datetime(2026, 12, 26, 19, 30))
+    # Las tres quedan guardadas en la BBDD de tests
+    guardar_reserva([reserva_a, reserva_b, reserva_c], RUTA_PRUEBA)
+    #le paso a la funcion que quiero testear una hora inicio y fin, que deberia devolver reserva_a
+    lista_reservas_solapan = cargar_reservas_en_franja(datetime(2026, 12, 26, 17, 0),datetime(2026, 12, 26, 18, 0), RUTA_PRUEBA)
+    #comprobamos que la respues de cargar_reservas_en_franja devuelve 1 reserva que es la reserva que pisa
+    assert lista_reservas_solapan[0].id == reserva_a.id
